@@ -117,12 +117,42 @@ header .pill {
     transform: translate3d(0, 24px, 0);
   }
 }
+/* Pre-tinted stops keep the moving gradients on the compositor. */
+@property --aqua {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #76e1e3;
+}
+@property --foam {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #a6e8dbb0;
+}
+@property --lime {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #f4fa94df;
+}
+@property --dew {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #e8f6ae92;
+}
 .atmosphere {
   position: absolute;
   inset: -28% -8vw -2% -8vw;
   z-index: -2;
   pointer-events: none;
-  mask-image: linear-gradient(transparent 0%, #000 36%, #000 70%, transparent);
+  overflow: hidden;
+  transition:
+    --aqua 0.95s,
+    --foam 0.95s,
+    --lime 0.95s,
+    --dew 0.95s;
+}
+.opening:has(.object[data-started]:not(.in-view)) .atmosphere i,
+.chrome .object[data-started]:not(.in-view) {
+  animation-play-state: paused;
 }
 .atmosphere i {
   position: absolute;
@@ -130,17 +160,18 @@ header .pill {
   inset: 0;
   background: radial-gradient(
     ellipse 42% 49% at 63% 65%,
-    #76e1e3 0%,
-    #a6e8dbb0 49%,
+    var(--aqua, #76e1e3) 0%,
+    var(--foam, #a6e8dbb0) 49%,
     transparent 100%
   );
+  will-change: transform;
   animation: tide 10s ease-in-out alternate infinite;
 }
 .atmosphere i + i {
   background: radial-gradient(
     ellipse 37% 49% at 79% 43%,
-    #f4fa94df 0%,
-    #e8f6ae92 50%,
+    var(--lime, #f4fa94df) 0%,
+    var(--dew, #e8f6ae92) 50%,
     transparent 100%
   );
   animation-direction: alternate-reverse;
@@ -394,15 +425,15 @@ header .pill {
   .atmosphere i:first-child {
     background: radial-gradient(
       ellipse 39% 42% at 50% 50%,
-      #77dee3 8%,
-      #b6efde99 56%,
+      var(--aqua, #76e1e3) 8%,
+      var(--foam, #a6e8dbb0) 56%,
       transparent
     );
   }
   .atmosphere i + i {
     background: radial-gradient(
       ellipse 28% 36% at 67% 37%,
-      #f4fa9be8,
+      var(--lime, #f4fa94df),
       transparent
     );
   }
@@ -602,14 +633,17 @@ header .pill {
 .chrome .object[data-surface="still"] .swatch-fallback {
   opacity: 1;
 }
-.opening .atmosphere {
-  transition: filter 0.95s;
-}
 .opening[data-finish="1"] .atmosphere {
-  filter: hue-rotate(-50deg) saturate(0.93);
+  --aqua: #86e39d;
+  --foam: #b9e6b6b0;
+  --lime: #ffe3bbdf;
+  --dew: #ffe6c492;
 }
 .opening[data-finish="3"] .atmosphere {
-  filter: hue-rotate(122deg) saturate(0.97);
+  --aqua: #ffb2ff;
+  --foam: #f5cdffb0;
+  --lime: #a3ffffdf;
+  --dew: #bcf9ff92;
 }
 .samples {
   display: flex;
@@ -753,7 +787,10 @@ header .pill {
   display: none;
 }
 .opening[data-finish="2"] .atmosphere {
-  filter: hue-rotate(22deg) saturate(1.1);
+  --aqua: #7edbff;
+  --foam: #a6e6f0b0;
+  --lime: #ceff91df;
+  --dew: #cefeaf92;
 }
 
 @media (max-width: 620px) {
@@ -857,7 +894,10 @@ header .logo svg {
   animation: stamp-in 0.72s var(--spring) backwards;
 }
 .opening[data-finish="4"] .atmosphere {
-  filter: hue-rotate(123deg) saturate(0.86);
+  --aqua: #ffb4fc;
+  --foam: #f2cefdb0;
+  --lime: #adffffdf;
+  --dew: #c3f7ff92;
 }
 .opening[data-finish="4"] .bloom-grip:not([data-held]) span {
   opacity: 1;

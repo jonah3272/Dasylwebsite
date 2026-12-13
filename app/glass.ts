@@ -1,3 +1,4 @@
+import { glassMesh } from "./glassMesh";
 // Each surface is a tube swept along a closed curve. A turn around the
 // tangent gives the normal, so specular reflections stay smooth at the seams.
 export type Field = {
@@ -10,7 +11,13 @@ export type Field = {
 };
 export const vertex = `
 precision highp float;
+#ifdef BLOOM
+attribute vec3 home;
+attribute vec3 outward;
+attribute float ao;
+#else
 attribute vec2 uv;
+#endif
 uniform vec3 spin;
 uniform float localSpin;
 uniform float form;
@@ -23,12 +30,9 @@ varying vec3 normal;
 varying vec3 position;
 varying float light;
 const float tau = 6.28318530718;
+#ifndef BLOOM
 vec3 spine(float t) {
  float r=2.04+.82*cos(5.*t);
-#ifdef BLOOM
- float s=sin(5.*t);
- return vec3(r*cos(t)+.108*sin(t)*s,r*sin(t)-.108*cos(t)*s,.79*s);
-#else
  vec3 bloom=vec3(r*cos(t),r*sin(t),.62*sin(5.*t));
  if (form == 1.) return bloom;
  vec3 knot=vec3(sin(t)+2.*sin(2.*t),cos(t)-2.*cos(2.*t),-1.04*sin(3.*t));
@@ -36,8 +40,8 @@ vec3 spine(float t) {
  if(form<1.)return mix(knot,bloom,form);
  if(form<2.)return mix(bloom,eight,form-1.);
  return mix(eight,knot,form-2.);
-#endif
 }
+#endif
 mat2 rotate(float a) {
   return mat2(cos(a),sin(a),-sin(a),cos(a));
 }
@@ -49,16 +53,17 @@ vec3 turn(vec3 v) {
   return v;
 }
 void main(){
+#ifdef BLOOM
+  vec3 p=home;
+  vec3 n=outward;
+  light=ao;
+#else
   float t=tau*uv.x;
   vec3 axis=normalize(spine(t+.001)-spine(t-.001));
   vec3 u=normalize(cross(axis,vec3(0.,0.,1.)));
   vec3 v=cross(u,axis);
   vec3 n=cos(tau*uv.y)*u+sin(tau*uv.y)*v;
-#ifdef BLOOM
-  float radius=.60;
-#else
   float radius = form < 1. ? mix(.81,.60,form) : (form < 2. ? mix(.60,.9,form-1.) : mix(.9,.81,form-2.));
-#endif
   vec3 p=spine(t)+radius*n;
   float occlusion=0.;
   for(int i=0;i<16;i++){
@@ -67,6 +72,7 @@ void main(){
     occlusion+=max(dot(n,offset)*inversesqrt(distanceSquared),0.)/(distanceSquared+.19);
   }
   light=1./(1.+occlusion*.96);
+#endif
   position=turn(p);
   normal=turn(n);
 #ifdef BLOOM
@@ -222,7 +228,7 @@ export function createGlass(canvas: HTMLCanvasElement, hero: boolean) {
     cells: number[] = [];
   for (let i = 0; i <= length; i++) {
     for (let j = 0; j <= sides; j++) {
-      coords.push(i / length, j / sides);
+      if (!hero) coords.push(i / length, j / sides);
       if (i < length && j < sides) {
         const a = i * (sides + 1) + j,
           b = a + sides + 1;
@@ -233,16 +239,34 @@ export function createGlass(canvas: HTMLCanvasElement, hero: boolean) {
   const vertices = gl.createBuffer(),
     indices = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, vertices);
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(coords), gl.STATIC_DRAW);
+  gl.bufferData(
+    gl.ARRAY_BUFFER,
+    hero ? glassMesh(length, sides) : new Float32Array(coords),
+    gl.STATIC_DRAW,
+  );
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indices);
   gl.bufferData(
     gl.ELEMENT_ARRAY_BUFFER,
     new Uint16Array(cells),
     gl.STATIC_DRAW,
   );
-  const uv = gl.getAttribLocation(program, "uv");
-  gl.vertexAttribPointer(uv, 2, gl.FLOAT, false, 0, 0);
-  gl.enableVertexAttribArray(uv);
+  const attribute = (name: string, count: number, offset: number) => {
+    const index = gl.getAttribLocation(program, name);
+    gl.vertexAttribPointer(
+      index,
+      count,
+      gl.FLOAT,
+      false,
+      hero ? 28 : 0,
+      offset,
+    );
+    gl.enableVertexAttribArray(index);
+  };
+  if (hero) {
+    attribute("home", 3, 0);
+    attribute("outward", 3, 12);
+    attribute("ao", 1, 24);
+  } else attribute("uv", 2, 0);
   gl.enable(gl.DEPTH_TEST);
   const spin = gl.getUniformLocation(program, "spin");
   const localSpin = gl.getUniformLocation(program, "localSpin");

@@ -156,7 +156,10 @@ export function Reel({ es }: { es: boolean }) {
             (height - rect.top) / Math.min(rect.height * 0.72, height * 0.65),
           );
       node.style.setProperty("--arrival", String(1 - entry));
-      const visible = rect.bottom > 0 && rect.top < height && !document.hidden;
+      // Don't advance a project while only the top edge peeks below the hero.
+      const coverage = Math.min(rect.bottom, height) - Math.max(rect.top, 0);
+      const visible =
+        coverage > 0.36 * Math.min(rect.height, height) && !document.hidden;
       if (visible !== inFrame.current) {
         inFrame.current = visible;
         setActive(visible);

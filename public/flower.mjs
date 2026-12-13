@@ -680,7 +680,7 @@ function botanical(f, t, bloom, mx, my, near, waves) {
 function meadow(t, bloom, mx, my, proximity, impacts) {
   if (!grassReady) plant();
   // A solid moss underlayer closes gaps between the fine blade silhouettes.
-  for (let i = 0; i < rings; i += 5) {
+  for (let i = 0; i < rings; i += 12) {
     const { p } = frames[i],
       r = 0.535 * scale;
     disc(mid + scale * X(...p), mid + scale * Y(...p), -7, r, 0xff123109);
@@ -732,7 +732,7 @@ function meadow(t, bloom, mx, my, proximity, impacts) {
 
 // Fine constellations orbit the same centreline in braided streams.
 // Positions and colour travel together rather than sparkling randomly each frame.
-let stars;
+let stars, orbit;
 const spectrum = [
   [36, 10, 108],
   [40, 68, 246],
@@ -750,8 +750,20 @@ const spectrum = [
   [57, 43, 202],
   [36, 10, 108],
 ];
+function along(index, frac) {
+  return orbit[index] + frac * (orbit[index + 9] - orbit[index]);
+}
 function galaxy(t, energy, mx, my, proximity, pulse, impacts) {
   if (!stars) {
+    // Pack each centre and its two radial axes contiguously. Duplicate the
+    // first ring at the seam so a moving strand can interpolate across it.
+    orbit = new Float32Array((rings + 1) * 9);
+    for (let j = 0; j <= rings; j++) {
+      const { p, u, v } = frames[j % rings];
+      orbit.set(p, j * 9);
+      orbit.set(u, j * 9 + 3);
+      orbit.set(v, j * 9 + 6);
+    }
     seed = 275;
     stars = new Float32Array(36750 * 10);
     for (let i = 0; i < stars.length; i += 10) {
@@ -802,8 +814,7 @@ function galaxy(t, energy, mx, my, proximity, pulse, impacts) {
       loose = kind === 2;
     const pos = (stars[i] + t * (loose ? 46 : kind ? 35 : 28)) % rings;
     const j = pos | 0,
-      f = frames[j],
-      g = frames[(j + 1) % rings],
+      base = j * 9,
       frac = pos - j;
     const phase = stars[i + 8],
       wave = sin(phase + spin * 2.7);
@@ -821,12 +832,15 @@ function galaxy(t, energy, mx, my, proximity, pulse, impacts) {
           : 1 + wave * 0.034 + energy * 0.08);
     const c = r * cos(a),
       s = r * sin(a);
-    const vx = f.u[0] * c + f.v[0] * s,
-      vy = f.u[1] * c + f.v[1] * s,
-      vz = f.u[2] * c + f.v[2] * s;
-    const x = f.p[0] + frac * (g.p[0] - f.p[0]) + vx;
-    const y = f.p[1] + frac * (g.p[1] - f.p[1]) + vy;
-    const z = f.p[2] + frac * (g.p[2] - f.p[2]) + vz;
+    // Interpolate the radial basis, too. Snapping the normals to each
+    // successive ring made the outermost particles visibly jump.
+
+    const vx = along(base + 3, frac) * c + along(base + 6, frac) * s,
+      vy = along(base + 4, frac) * c + along(base + 7, frac) * s,
+      vz = along(base + 5, frac) * c + along(base + 8, frac) * s;
+    const x = along(base + 0, frac) + vx,
+      y = along(base + 1, frac) + vy,
+      z = along(base + 2, frac) + vz;
     let px = X(x, y, z),
       py = Y(x, y, z),
       pz = Z(x, y, z);
@@ -1185,13 +1199,22 @@ function breakSurface({ x, y, age, pressure, seed }) {
     }
   }
 }
+// Each column shares the same wave phase all the way around the tube.
+const swell = new Float64Array(cols),
+  drift = new Float64Array(cols);
 function water(t, energy, mx, my, proximity, pulse, impacts) {
+  for (let j = 0; j < cols; j++) {
+    const a = (tau * j) / cols;
+    swell[j] = sin(4 * a + t);
+    drift[j] = cos(a * 3 - t);
+  }
   shiftX = t * 12;
   shiftY = t * 9;
   frequency = 72 / scale;
   const waves = poolWaves(impacts);
   const force = 0.29 * proximity + 0.72 * energy;
   const pressing = energy * 0.52 + proximity * 0.16;
+  const disturbed = force > 1e-6 || waves.length > 0;
   if (!liquid) {
     seed = 312;
     sunlight();
@@ -1221,50 +1244,54 @@ function water(t, energy, mx, my, proximity, pulse, impacts) {
     const f = frames[Math.round((i * rings) / density)],
       b = (tau * i) / density;
     const flow = t * 1.22 - 8 * b,
-      eddy = sin(b * 9 + 0.89 * t);
+      eddy = sin(b * 9 + 0.89 * t),
+      crestOffset = 2 * sin(b * 5 - t);
     for (let j = 0; j < cols; j++) {
       const a = (tau * j) / cols,
         c = cos(a),
         s = sin(a),
         p = (i * cols + j) * stride;
-      const q = flow + 3 * a + 1.4 * eddy + sin(4 * a + t);
-      const w = 2 * flow - 5 * a + 2 * sin(b * 5 - t) + cos(a * 3 - t);
+      const q = flow + 3 * a + 1.4 * eddy + swell[j];
+      const w = 2 * flow - 5 * a + crestOffset + drift[j];
       const ripple = 0.73 * sin(q) + 0.29 * cos(w);
       const nx = f.u[0] * c + f.v[0] * s,
         ny = f.u[1] * c + f.v[1] * s,
         nz = f.u[2] * c + f.v[2] * s;
-      const dx =
-        X(f.p[0] + 0.6 * nx, f.p[1] + 0.6 * ny, f.p[2] + 0.6 * nz) - mx;
-      const dy =
-        Y(f.p[0] + 0.6 * nx, f.p[1] + 0.6 * ny, f.p[2] + 0.6 * nz) - my;
-      const dist = dx * dx + dy * dy;
-      const wake = (force * sin(10 * sqrt(dist) - t * 8.5)) / (1 + dist * 0.65);
       let chop = 0,
         pushX = 0,
         pushY = 0,
         tiltX = 0,
-        tiltY = 0;
-      const surge = pressing / (0.36 + dist * dist);
-      pushX = dx * surge;
-      pushY = dy * surge;
-      for (let k = 0; k < waves.length; k++) {
-        const w = waves[k],
-          px = dx + mx - w.x,
-          py = dy + my - w.y;
-        const d2 = px * px + py * py,
-          d = sqrt(d2 + 0.0001);
-        const phase = d - w.front;
-        const env = w.amplitude / (1 + 2.75 * phase * phase);
-        const crest = sin(phase * 7) * env;
-        // Surface tension draws a scalloped lip around the splash.
-        const thrust = w.pressure / (0.11 + d2 * 1.56 + d2 * d2 * 0.64);
-        const push = thrust + 0.12 * crest;
-        pushX += px * push;
-        pushY += py * push;
-        chop += 0.21 * crest + 0.07 * thrust;
-        const slope = (0.68 * cos(phase * 7) * env - 0.215 * thrust) / d;
-        tiltX += slope * px;
-        tiltY += slope * py;
+        tiltY = 0,
+        wake = 0;
+      if (disturbed) {
+        const dx =
+          X(f.p[0] + 0.6 * nx, f.p[1] + 0.6 * ny, f.p[2] + 0.6 * nz) - mx;
+        const dy =
+          Y(f.p[0] + 0.6 * nx, f.p[1] + 0.6 * ny, f.p[2] + 0.6 * nz) - my;
+        const dist = dx * dx + dy * dy;
+        wake = (force * sin(10 * sqrt(dist) - t * 8.5)) / (1 + dist * 0.65);
+        const surge = pressing / (0.36 + dist * dist);
+        pushX = dx * surge;
+        pushY = dy * surge;
+        for (let k = 0; k < waves.length; k++) {
+          const w = waves[k],
+            px = dx + mx - w.x,
+            py = dy + my - w.y;
+          const d2 = px * px + py * py,
+            d = sqrt(d2 + 0.0001);
+          const phase = d - w.front;
+          const env = w.amplitude / (1 + 2.75 * phase * phase);
+          const crest = sin(phase * 7) * env;
+          // Surface tension draws a scalloped lip around the splash.
+          const thrust = w.pressure / (0.11 + d2 * 1.56 + d2 * d2 * 0.64);
+          const push = thrust + 0.12 * crest;
+          pushX += px * push;
+          pushY += py * push;
+          chop += 0.21 * crest + 0.07 * thrust;
+          const slope = (0.68 * cos(phase * 7) * env - 0.215 * thrust) / d;
+          tiltX += slope * px;
+          tiltY += slope * py;
+        }
       }
       const jets = max(
         0,
@@ -1289,9 +1316,9 @@ function water(t, energy, mx, my, proximity, pulse, impacts) {
         0.06 * wake;
       const u = c - crosswave * s,
         v = s + crosswave * c;
-      let x = f.p[0] + radius * (f.u[0] * c + f.v[0] * s);
-      let y = f.p[1] + radius * (f.u[1] * c + f.v[1] * s);
-      let z = f.p[2] + radius * (f.u[2] * c + f.v[2] * s);
+      let x = f.p[0] + radius * nx;
+      let y = f.p[1] + radius * ny;
+      let z = f.p[2] + radius * nz;
       const weight = 1 / sqrt(1 + 0.65 * (pushX * pushX + pushY * pushY));
       m[p] = mid + scale * (X(x, y, z) + weight * pushX);
       m[p + 1] = mid + scale * (Y(x, y, z) + weight * pushY);

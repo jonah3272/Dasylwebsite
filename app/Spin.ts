@@ -62,6 +62,8 @@ export class Spin {
   targetBloom = 1;
   pointerX = 0;
   pointerY = 0;
+  smoothX = 0;
+  smoothY = 0;
   hover = false;
   proximity = 0;
   pulse = 0;
@@ -69,6 +71,11 @@ export class Spin {
     this.targetBloom = blossomSize(this.targetBloom, dx);
   }
   follow(dt: number) {
+    // Ease the attraction field between pointer samples. The impact and
+    // drag anchors still use the exact contact point.
+    const response = 1 - Math.exp(-dt * 34);
+    this.smoothX += (this.pointerX - this.smoothX) * response;
+    this.smoothY += (this.pointerY - this.smoothY) * response;
     this.bloom += (this.targetBloom - this.bloom) * (1 - Math.exp(-dt * 15));
     this.proximity +=
       ((this.hover ? 1 : 0) - this.proximity) * (1 - Math.exp(-dt * 12));

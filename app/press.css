@@ -730,12 +730,23 @@
   }
 }
 /* Keep the gradient continuous beneath the raised navigation. */
-.intro .atmosphere {
-  mask-image: linear-gradient(transparent 22%, #000 39% 70%, transparent 99%);
+.intro .atmosphere::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    var(--paper) 22%,
+    transparent 39% 70%,
+    var(--paper) 99%
+  );
 }
 @media (max-width: 620px) {
-  .intro .atmosphere {
-    mask-image: linear-gradient(transparent 18%, #000 34% 70%, transparent 97%);
+  .intro .atmosphere::after {
+    background: linear-gradient(
+      var(--paper) 18%,
+      transparent 34% 70%,
+      var(--paper) 97%
+    );
   }
 }
 

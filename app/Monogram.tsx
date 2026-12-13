@@ -80,6 +80,13 @@ export function letterpress(host: HTMLElement) {
   const parts = Array.from(
     body.querySelectorAll<SVGUseElement>("[data-slice]"),
   );
+  // Reuse native matrices. Each sheet rotates about the centre of the mark
+  // without parsing 128 SVG transform functions on every frame.
+  const svg = body.querySelector("svg")!;
+  const matrix = svg.createSVGMatrix();
+  const transforms = parts.map((part) =>
+    part.transform.baseVal.initialize(svg.createSVGTransform()),
+  );
   let edition = 0,
     last = 0,
     open = 0;
@@ -98,8 +105,8 @@ export function letterpress(host: HTMLElement) {
       );
     }
     const hand = spin.proximity,
-      px = spin.pointerX * hand,
-      py = spin.pointerY * hand;
+      px = spin.smoothX * hand,
+      py = spin.smoothY * hand;
     open += ((spin.held ? 1 : 0) - open) * (1 - Math.exp(-dt * 9));
     const roll = calm ? 0 : -9 + Math.sin(time * 0.85) * 5 + px * 12;
     const width = 13 * Math.cos(time * 1.08) + px * 42;
@@ -127,10 +134,15 @@ export function letterpress(host: HTMLElement) {
       const x = (z - 0.5) * width + Math.sin(z * 5 + time) * fan * 11;
       const y = (z - 0.5) * (height + fan * 84);
       const scale = 1 - 0.036 * z + fan * (0.07 - z * 0.17);
-      parts[i].setAttribute(
-        "transform",
-        `translate(${126 + x} ${54 + y}) rotate(${az}) scale(${scale}) translate(-126 -54)`,
-      );
+      const radians = (az * Math.PI) / 180;
+      const c = scale * Math.cos(radians),
+        s = scale * Math.sin(radians);
+      matrix.a = matrix.d = c;
+      matrix.b = s;
+      matrix.c = -s;
+      matrix.e = x + 126 * (1 - c) + 54 * s;
+      matrix.f = y + 54 * (1 - c) - 126 * s;
+      transforms[i].setMatrix(matrix);
     }
   };
 }

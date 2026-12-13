@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, type MutableRefObject } from "react";
+import { FrameBudget, TurnClock } from "./FrameBudget";
 import { createGlass, palettes } from "./glass";
 import { useScrollScene, limit, quietMode, motionPreference } from "./Motion";
 import { softwareGlass } from "./SoftwareGlass";
@@ -66,7 +67,19 @@ export function Sculpture({
     let gl: ReturnType<typeof createGlass> = null;
     let cpu: ReturnType<typeof softwareGlass> = null;
     const backup = el.querySelector<HTMLCanvasElement>(".software")!;
-    let size = 1024;
+    const gpuSize = new FrameBudget(),
+      turnClock = new TurnClock();
+    let cssWidth = 450,
+      ratio = window.devicePixelRatio || 1,
+      size = 1024;
+    gpuSize.setSize(cssWidth, ratio, true);
+    let warmup = 0;
+    function matchCanvas() {
+      const pixels = gpuSize.size;
+      if (canvas.width !== pixels) {
+        canvas.width = canvas.height = pixels;
+      }
+    }
     function ready() {
       if (!painted) {
         painted = true;
@@ -101,19 +114,17 @@ export function Sculpture({
       resume();
     }
     const resize = new ResizeObserver(([entry]) => {
-      const measured = Math.min(
-        2160,
-        Math.round(
-          entry.contentRect.width *
-            Math.min(4.5, Math.max(2.25, devicePixelRatio * 1.75)),
-        ),
+      const width = entry.contentRect.width;
+      if (width <= 0) return;
+      cssWidth = width;
+      ratio = window.devicePixelRatio || 1;
+      gpuSize.setSize(width, ratio, true);
+      size = Math.min(
+        1520,
+        Math.round(width * Math.min(3, Math.max(1.5, ratio))),
       );
-      if (measured > 0 && measured !== canvas.width) {
-        size = measured;
-        canvas.width = canvas.height = size;
-        last = 0;
-        resume();
-      }
+      if (gl && material.current === 0) matchCanvas();
+      resume();
     });
     const pointer = (e: PointerEvent) => {
       if (!visible || spin.held || quiet || e.pointerType === "touch") return;
@@ -122,12 +133,17 @@ export function Sculpture({
       resume();
     };
     function frameAt(now: number) {
-      frame = 0;
-      if (!visible || document.hidden) return;
+      // Keep the current frame token during setup. A synchronous renderer
+      // fallback may call resume(), which must not schedule a second loop.
+      if (!visible || document.hidden) {
+        frame = 0;
+        return;
+      }
       const dt = last ? Math.min(0.1, (now - last) / 1000) : 0;
       last = now;
       const calm = quiet;
-      if (!spin.held) t += dt;
+      const step = turnClock.advance(dt);
+      if (!spin.held) t += step;
       if (spin.moving) {
         spin.step(dt, calm);
         el.style.translate = spin.moving
@@ -152,12 +168,14 @@ export function Sculpture({
       if (selected !== finish) {
         spin.clearWaves();
         finish = selected;
+        warmup = 0;
         if (selected === 1 && !calm) revealGarden = 0;
       }
+      if (selected === 0 && !attempted) startGlass();
       spin.follow(dt);
       spray.paint(selected, spin.impacts, size, calm);
-      const mx = (spin.pointerX - spin.offsetX) * 6.75;
-      const my = (spin.pointerY - spin.offsetY) * 6.75;
+      const mx = (spin.smoothX - spin.offsetX) * 6.75;
+      const my = (spin.smoothY - spin.offsetY) * 6.75;
       if (gl || cpu || selected) {
         const rotated = spin.moving
           ? spinPose(spin.rotation, ax, ay, az)
@@ -168,7 +186,7 @@ export function Sculpture({
         energy +=
           ((spin.held ? 1 : 0) - energy) *
           (1 - Math.exp(-dt * (spin.held ? 8 : 2.5)));
-        materialTime += dt * (calm ? 0.4 : 1);
+        materialTime += step * (calm ? 0.4 : 1);
         if (selected === 4) {
           layer.chrome();
           letters(spin, materialTime, dt, calm);
@@ -183,7 +201,8 @@ export function Sculpture({
             pitch,
             swivel,
             bank,
-            size,
+            cssWidth,
+            ratio,
             az,
             energy,
             {
@@ -208,6 +227,8 @@ export function Sculpture({
             age: hit?.age ?? 3,
           };
           if (gl) {
+            if (++warmup > 8) gpuSize.sample(dt * 1000, true);
+            matchCanvas();
             gl.draw(t, pitch, swivel, bank, form, color, local, field);
             ready();
           } else
@@ -218,7 +239,8 @@ export function Sculpture({
               bank,
               form,
               color,
-              size,
+              cssWidth,
+              ratio,
               local,
               az,
               field,
@@ -263,23 +285,24 @@ export function Sculpture({
       }
       resume();
     }
+    function startGlass() {
+      attempted = true;
+      try {
+        gl = createGlass(canvas, true);
+      } catch {
+        gl = null;
+      }
+      if (!gl) failed();
+      else el.dataset.renderer = "webgl";
+    }
     function visibility() {
       if (document.hidden || !visible) {
         cancelAnimationFrame(frame);
         frame = 0;
+        last = 0;
         return;
       }
-      if (!attempted) {
-        attempted = true;
-        el.dataset.started = "true";
-        try {
-          gl = createGlass(canvas, true);
-        } catch {
-          gl = null;
-        }
-        if (!gl) failed();
-        else el.dataset.renderer = "webgl";
-      }
+      el.dataset.started = "true";
       resume();
     }
     wake.current = (inFrame) => {

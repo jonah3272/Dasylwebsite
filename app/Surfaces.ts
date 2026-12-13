@@ -1,5 +1,6 @@
 // Render the living finishes off the main thread. Recycle the last pixel
 // buffer and discard obsolete material requests during a quick change.
+import { FrameBudget } from "./FrameBudget";
 import type { Impact } from "./Spin";
 export function surfaces(host: HTMLElement) {
   const canvas = host.querySelector<HTMLCanvasElement>(".organic")!;
@@ -16,10 +17,14 @@ export function surfaces(host: HTMLElement) {
     pendingRoll = 0;
   let buffer: ArrayBuffer | undefined;
   let changed: Animation | undefined;
-  let target = 1120,
-    frames = 0,
-    start = 0,
-    total = 0;
+  const budget = [
+    new FrameBudget(),
+    new FrameBudget(),
+    new FrameBudget(),
+    new FrameBudget(),
+  ];
+  let frames = 0,
+    start = 0;
   // Retain exactly one requested pose. Start it as soon as the worker
   // returns, without incurring another display interval or building a queue.
   let pending: (() => void) | undefined;
@@ -68,7 +73,7 @@ export function surfaces(host: HTMLElement) {
         fail();
         return;
       }
-      worker = new Worker("/flower.mjs?v=4", {
+      worker = new Worker("/flower.mjs?v=5", {
         type: "module",
         name: "materials",
       });
@@ -93,18 +98,7 @@ export function surfaces(host: HTMLElement) {
         align();
         reveal(data.id);
         const ms = performance.now() - start;
-        if (ms < 300) {
-          total += ms;
-          if (++frames >= (requested === 3 ? 16 : 10)) {
-            // Reserve sharp blades and points. The continuous water surface
-            // can use a slightly smaller buffer on a busy device.
-            const floor = requested === 2 ? 688 : 800;
-            if (total / frames > (requested === 3 ? 38 : 28))
-              target = Math.max(floor, target - 160);
-            else if (total / frames < 19) target = Math.min(1440, target + 160);
-            total = frames = 0;
-          }
-        }
+        if (++frames > 2) budget[data.id].sample(ms, false);
         flush();
       };
     } catch {
@@ -125,7 +119,8 @@ export function surfaces(host: HTMLElement) {
       x: number,
       y: number,
       z: number,
-      size: number,
+      cssWidth: number,
+      ratio: number,
       roll: number,
       energy: number,
       input: {
@@ -141,8 +136,7 @@ export function surfaces(host: HTMLElement) {
       latestRoll = roll;
       if (id !== requested) {
         requested = id;
-        frames = total = 0;
-        target = Math.max(target, 800);
+        frames = 0;
         if (offline) fail();
       }
       if (!worker && !offline) init();
@@ -156,6 +150,7 @@ export function surfaces(host: HTMLElement) {
         return;
       }
       align();
+      budget[id].setSize(cssWidth, ratio, false);
       pending = () => {
         if (!worker) return;
         pendingRoll = roll;
@@ -163,7 +158,7 @@ export function surfaces(host: HTMLElement) {
         start = performance.now();
         worker.postMessage(
           {
-            width: Math.min(target, size),
+            width: budget[id].size,
             id,
             time,
             x,

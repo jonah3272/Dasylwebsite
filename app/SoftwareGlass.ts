@@ -1,3 +1,4 @@
+import { FrameBudget } from "./FrameBudget";
 import type { Field } from "./glass";
 // Reuse the same transferable buffer between frames, and never queue a
 // second draw while the software renderer is still preparing the first.
@@ -22,14 +23,18 @@ export function softwareGlass(
       canvas.style.transform =
         "rotate(" + (displayedRoll - requestedRoll) + "rad)";
   }
-  const min = hero ? 1080 : 880,
-    max = hero ? 1480 : 1280;
+  const resolution = new FrameBudget();
+  let pending: (() => void) | undefined;
+  function flush() {
+    if (!pending || busy || closed) return;
+    const run = pending;
+    pending = undefined;
+    run();
+  }
   let busy = false,
     buffer: ArrayBuffer | undefined,
     closed = false;
   let started = 0,
-    target = hero ? 1280 : max,
-    average = 0,
     count = 0;
   worker.onmessage = ({
     data,
@@ -51,11 +56,8 @@ export function softwareGlass(
     ready();
     // Adapt to sustained device speed, ignoring shader setup and tab suspension.
     const ms = performance.now() - started;
-    if (count++ > 3 && ms < 350) {
-      average = average ? average * 0.9 + ms * 0.1 : ms;
-      if (count % 36 === 0 && average > 34 && target > min) target -= 100;
-      else if (count % 90 === 0 && average < 16 && target < max) target += 100;
-    }
+    if (count++ > 2) resolution.sample(ms, false);
+    flush();
   };
   worker.onerror = () => {
     if (!closed) fail();
@@ -68,7 +70,8 @@ export function softwareGlass(
       z: number,
       form: number,
       hue: number[],
-      size: number,
+      cssWidth: number,
+      ratio: number,
       local: number,
       // Euler roll can jump by π when a drag crosses a pole. Only compensate
       // for the underlying continuous roll between completed worker frames.
@@ -78,16 +81,19 @@ export function softwareGlass(
       if (closed) return;
       requestedRoll = roll;
       syncRoll();
-      if (busy) return;
-      pendingRoll = roll;
-      busy = true;
-      const width = Math.min(size, target);
-      started = performance.now();
-      worker.postMessage(
-        { width, time, x, y, z, form, hue, buffer, local, field },
-        buffer ? [buffer] : [],
-      );
-      buffer = undefined;
+      resolution.setSize(cssWidth, ratio, false);
+      pending = () => {
+        pendingRoll = roll;
+        busy = true;
+        const width = resolution.size;
+        started = performance.now();
+        worker.postMessage(
+          { width, time, x, y, z, form, hue, buffer, local, field },
+          buffer ? [buffer] : [],
+        );
+        buffer = undefined;
+      };
+      flush();
     },
     dispose() {
       closed = true;
