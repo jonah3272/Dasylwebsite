@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import { Bookmark, ArrowDownRight, X } from "lucide-react";
-import { categories, projects, photoProps, type Project } from "./projects";
+import { categories, projects, thumbnail, type Project } from "./projects";
 
 type Selection = { services: number[]; saved: string[] };
 type BriefState = Selection & {
@@ -152,11 +152,7 @@ export function ReferenceList({ es }: { es: boolean }) {
                 (es ? "Quitar referencia " : "Remove reference ") + p.name
               }
             >
-              <img
-                {...photoProps(p.cover || p.slug, "64px")}
-                alt=""
-                loading="lazy"
-              />
+              <img {...thumbnail(p.cover || p.slug)} alt="" loading="lazy" />
               {p.name}
               <X size={14} />
             </button>

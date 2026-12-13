@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { AlignJustify, X } from "lucide-react";
 import { useProjectFlight } from "./Flight";
+import { projects, thumbnail } from "./projects";
 import { useBrief } from "./Brief";
 import type { Pair } from "./directory";
 export function Header({
@@ -17,6 +18,11 @@ export function Header({
 }) {
   useProjectFlight();
   const brief = useBrief();
+  const total = brief.saved.length + brief.services.length;
+  const covers = brief.saved.slice(-2).map((slug) => {
+    const p = projects.find((p) => p.slug === slug);
+    return p?.cover || slug;
+  });
   const [open, toggle] = useState(false);
   const root = es ? "/es" : "/";
   const url = slug ? "/work/" + slug : "";
@@ -107,21 +113,37 @@ export function Header({
           </a>
         </div>
         <a
-          className="pill"
-          href={inner ? "#contact" : "#services"}
+          className={total ? "pill has-brief" : "pill"}
+          href={inner || total ? "#contact" : "#services"}
           onClick={() => {
-            if (serviceId !== undefined)
+            if (!total && serviceId !== undefined)
               brief.change([...brief.services, serviceId]);
             toggle(false);
           }}
         >
-          {slug
-            ? es
-              ? "Hablemos"
-              : "Let’s talk"
-            : es
-              ? "Crear proyecto"
-              : "Start a project"}
+          {total > 0 ? (
+            <>
+              {covers.length > 0 && (
+                <span className="saved-covers" aria-hidden="true">
+                  {covers.map((cover) => (
+                    <img key={cover} {...thumbnail(cover)} alt="" />
+                  ))}
+                </span>
+              )}
+              {es ? "Tu brief" : "Your brief"}
+              <b key={total}>{total}</b>
+            </>
+          ) : slug ? (
+            es ? (
+              "Hablemos"
+            ) : (
+              "Let’s talk"
+            )
+          ) : es ? (
+            "Crear proyecto"
+          ) : (
+            "Start a project"
+          )}
         </a>
         <button
           className="menu-toggle"

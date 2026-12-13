@@ -1,17 +1,21 @@
 "use client";
 import { useRef } from "react";
 import { services } from "./directory";
-import { categories, photoProps } from "./projects";
+import { categories, thumbnail } from "./projects";
 import { Sculpture } from "./Sculpture";
 import { limit, useScrollScene } from "./Motion";
 import { ArrowDown } from "lucide-react";
 
 export function Poster({ es }: { es: boolean }) {
   const hero = useRef<HTMLDivElement>(null);
-  useScrollScene(hero, (el, box, height, reduce) => {
-    const p = reduce ? 0 : limit((0 - box.top) / height);
-    el.style.setProperty("--drift", String(p));
-  });
+  useScrollScene(
+    hero,
+    (el, box, height, reduce) => {
+      const p = reduce ? 0 : limit((0 - box.top) / height);
+      el.style.setProperty("--drift", String(p));
+    },
+    "measure",
+  );
   return (
     <div className="opening" ref={hero}>
       <div className="atmosphere" aria-hidden="true">
@@ -36,7 +40,7 @@ export function Poster({ es }: { es: boolean }) {
         </p>
       </div>
       <div className="chrome">
-        <Sculpture />
+        <Sculpture es={es} />
       </div>
       <div className="base-line">
         <a href="#work">
@@ -48,9 +52,8 @@ export function Poster({ es }: { es: boolean }) {
             <a href={s.paths[es ? 1 : 0]} key={s.picture}>
               <i>
                 <img
-                  {...photoProps(
+                  {...thumbnail(
                     ["hera-cards", "epicurean-tote", "tomate-coffee"][i],
-                    "44px",
                   )}
                   alt=""
                   loading="lazy"

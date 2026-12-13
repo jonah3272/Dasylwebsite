@@ -684,6 +684,7 @@
 }
 .order-item img {
   width: 3.9em;
+  height: auto;
   aspect-ratio: 1.5;
   object-fit: cover;
   border-radius: 4px;

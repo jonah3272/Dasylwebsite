@@ -1,5 +1,5 @@
 // Build social previews from the same type and portfolio assets as the pages.
-// Run at startup and at build time, so the public worker serves only static JPEGs.
+// Run at startup and at build time, so the worker only serves static images.
 import sharp from "sharp";
 import { mkdir, readFile } from "node:fs/promises";
 import { resolve } from "node:path";
@@ -10,6 +10,14 @@ const ink = "#10110f",
   paper = "#f8f9f5";
 const output = "public/cards";
 await mkdir(output, { recursive: true });
+// Quick links, gallery controls and brief previews never need a full cover.
+// Resize from the original, preserving enough detail for high-density phones.
+for (const [photo, [, , ext]] of Object.entries(photos)) {
+  await sharp("public/work/" + photo + "." + ext)
+    .resize({ width: 256, withoutEnlargement: true })
+    .webp({ quality: 86, smartSubsample: true })
+    .toFile(output + "/thumb-" + photo + ".webp");
+}
 const lettering = async (str, size, max, color = ink, bold = true) => {
   const text = str.replaceAll("&", "&amp;").replaceAll("<", "&lt;");
   const { data, info } = await sharp({

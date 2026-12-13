@@ -69,12 +69,15 @@ export function softwareGlass(
       hue: number[],
       size: number,
       local: number,
+      // Euler roll can jump by π when a drag crosses a pole. Only compensate
+      // for the underlying continuous roll between completed worker frames.
+      roll = z,
     ) {
       if (closed) return;
-      requestedRoll = z;
+      requestedRoll = roll;
       syncRoll();
       if (busy) return;
-      pendingRoll = z;
+      pendingRoll = roll;
       busy = true;
       const width = Math.min(size, target);
       started = performance.now();

@@ -9,6 +9,8 @@ import {
   motionPreference,
 } from "./Motion";
 import { softwareGlass } from "./SoftwareGlass";
+import { Spin, pose as spinPose } from "./Spin";
+import { bindBloom } from "./BloomInput";
 import { RotateCcw } from "lucide-react";
 
 type Studio = {
@@ -39,26 +41,39 @@ const names = [
 
 export function Sculpture({
   studio,
+  es = false,
   onForm,
 }: {
+  es?: boolean;
   studio?: MutableRefObject<Studio>;
   onForm?: (i: number) => void;
 }) {
+  const grip = useRef<HTMLButtonElement>(null);
   const host = useRef<HTMLDivElement>(null);
   const progress = useRef(0);
-  const wake = useRef<(() => void) | null>(null);
-  const [live, setLive] = useState(false);
+  const wake = useRef<((visible: boolean) => void) | null>(null);
+
   const hero = !studio;
-  useScrollScene(host, (_, rect, height, quiet) => {
-    progress.current = quiet
-      ? 0
-      : hero
-        ? limit((rect.height * 0.18 - rect.top) / height, 0, 1)
-        : limit((height * 0.5 - rect.top - rect.height * 0.5) / height, -1, 1);
-    wake.current?.();
-  });
+  useScrollScene(
+    host,
+    (_, rect, height, quiet) => {
+      progress.current = quiet
+        ? 0
+        : hero
+          ? limit((rect.height * 0.18 - rect.top) / height, 0, 1)
+          : limit(
+              (height * 0.5 - rect.top - rect.height * 0.5) / height,
+              -1,
+              1,
+            );
+      wake.current?.(rect.bottom > 0 && rect.top < height);
+    },
+    "measure",
+  );
   useEffect(() => {
     const el = host.current!;
+    const spin = new Spin();
+    const detach = grip.current ? bindBloom(grip.current, spin, resume) : null;
     const canvas = el.querySelector("canvas")!;
     const fallbackEl = el.querySelector<HTMLElement>(".offline")!;
     let gl: ReturnType<typeof createGlass> = null;
@@ -68,14 +83,14 @@ export function Sculpture({
     function ready() {
       if (!painted) {
         painted = true;
-        setLive(true);
+        el.classList.add("live");
       }
     }
     function still() {
       cpu?.dispose();
       cpu = null;
       painted = false;
-      setLive(false);
+      el.classList.remove("live");
     }
     let visible = false,
       attempted = false,
@@ -121,7 +136,8 @@ export function Sculpture({
       }
     });
     const pointer = (e: PointerEvent) => {
-      if (!visible || !hero || quiet || e.pointerType === "touch") return;
+      if (!visible || !hero || spin.held || quiet || e.pointerType === "touch")
+        return;
       xTo = (e.clientX / window.innerWidth - 0.5) * 0.48;
       yTo = (e.clientY / window.innerHeight - 0.5) * 0.42;
       resume();
@@ -133,7 +149,13 @@ export function Sculpture({
       last = now;
       const calm = quiet,
         control = studio?.current;
-      if (!control?.dragging) t += dt;
+      if (!control?.dragging && !spin.held) t += dt;
+      if (spin.moving) {
+        spin.step(dt, calm);
+        el.style.translate = spin.moving
+          ? 100 * spin.offsetX + "% " + 100 * spin.offsetY + "%"
+          : "";
+      }
       const blend = 1 - Math.exp(-dt * (control?.dragging ? 24 : 8.5));
       if (control) {
         xTo = control.dx;
@@ -176,15 +198,21 @@ export function Sculpture({
         : clock * 0.74 + 0.14 * Math.sin(clock * 0.71);
       const az = 0.45 + roll + scroll * 1.48 + twist;
       if (gl || cpu) {
+        const rotated = spin.moving
+          ? spinPose(spin.rotation, ax, ay, az)
+          : null;
+        const pitch = rotated?.[0] ?? ax,
+          swivel = rotated?.[1] ?? ay,
+          bank = rotated?.[2] ?? az;
         for (let i = 0; i < 3; i++) {
           const next = palettes[finish][i];
           color[i] += (next - color[i]) * blend;
           if (Math.abs(next - color[i]) < 0.002) color[i] = next;
         }
         if (gl) {
-          gl.draw(t, ax, ay, az, form, color, local);
+          gl.draw(t, pitch, swivel, bank, form, color, local);
           ready();
-        } else cpu?.draw(t, ax, ay, az, form, color, size, local);
+        } else cpu?.draw(t, pitch, swivel, bank, form, color, size, local, az);
       } else {
         // Continuous fallback roll runs on the compositor. Only update the
         // outer transform for scroll and pointer movement.
@@ -192,7 +220,9 @@ export function Sculpture({
           ? -(scroll * 1.48 + (calm ? roll : 0))
           : 0.45 - az - local;
         const pose =
-          "perspective(1700px) rotateX(" +
+          "perspective(1700px) " +
+          (spin.moving ? spin.css() : "") +
+          "rotateX(" +
           ((hero ? y + 0.5 * (angle - 0.19) : 0.54 * Math.sin(ax)) +
             scroll * 0.28) +
           "rad) rotateY(" +
@@ -218,6 +248,7 @@ export function Sculpture({
       if (
         gl ||
         cpu ||
+        spin.moving ||
         !hero ||
         calm ||
         Math.abs(xTo - x) +
@@ -235,7 +266,7 @@ export function Sculpture({
     function failed() {
       gl = null;
       painted = false;
-      setLive(false);
+      el.classList.remove("live");
       el.dataset.renderer = "software";
       try {
         cpu = softwareGlass(backup, ready, still, hero);
@@ -263,25 +294,26 @@ export function Sculpture({
       }
       resume();
     }
-    const observer = new IntersectionObserver(([e]) => {
-      visible = e.isIntersecting;
+    wake.current = (inFrame) => {
+      visible = inFrame;
+      el.classList.toggle("in-view", visible);
       visibility();
-    });
-    wake.current = resume;
+    };
     preference();
     resize.observe(el);
-    observer.observe(el);
+
     canvas.addEventListener("webglcontextlost", failed);
     window.addEventListener("pointermove", pointer, { passive: true });
     document.addEventListener("visibilitychange", visibility);
     motionPreference().addEventListener("change", preference);
     return () => {
+      detach?.();
       wake.current = null;
       cancelAnimationFrame(frame);
       gl?.dispose();
       cpu?.dispose();
       resize.disconnect();
-      observer.disconnect();
+
       canvas.removeEventListener("webglcontextlost", failed);
       window.removeEventListener("pointermove", pointer);
       document.removeEventListener("visibilitychange", visibility);
@@ -289,27 +321,40 @@ export function Sculpture({
     };
   }, [hero, studio, onForm]);
   return (
-    <div
-      className={"object" + (live ? " live" : "")}
-      ref={host}
-      aria-hidden="true"
-    >
-      <div className="offline" data-selected={hero ? "1" : "0"}>
-        {(hero ? [1] : [0, 1, 2]).map((id) => (
-          <div key={id} className={"figure object-" + id}>
-            <img
-              src={id === 1 ? "/bloom-hd.webp" : "/glass" + id + ".webp"}
-              alt=""
-              loading={hero ? "eager" : "lazy"}
-              fetchPriority={hero ? "high" : "auto"}
-              className="base"
-            />
-          </div>
-        ))}
+    <>
+      <div className="object" ref={host} aria-hidden="true">
+        <div className="offline" data-selected={hero ? "1" : "0"}>
+          {(hero ? [1] : [0, 1, 2]).map((id) => (
+            <div key={id} className={"figure object-" + id}>
+              <img
+                src={id === 1 ? "/bloom-hd.webp" : "/glass" + id + ".webp"}
+                alt=""
+                loading={hero ? "eager" : "lazy"}
+                fetchPriority={hero ? "high" : "auto"}
+                className="base"
+              />
+            </div>
+          ))}
+        </div>
+        <canvas className="hardware" width="560" height="560" />
+        <canvas className="software" width="1" height="1" />
       </div>
-      <canvas className="hardware" width="560" height="560" />
-      <canvas className="software" width="1" height="1" />
-    </div>
+      {hero && (
+        <button
+          type="button"
+          ref={grip}
+          className="bloom-grip"
+          aria-label={
+            es
+              ? "Arrastra para girar la flor o toca para darle impulso"
+              : "Drag to rotate the flower or tap to spin"
+          }
+          aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Escape"
+        >
+          <span aria-hidden="true">{es ? "Gira la flor" : "Drag to spin"}</span>
+        </button>
+      )}
+    </>
   );
 }
 

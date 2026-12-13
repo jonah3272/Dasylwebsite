@@ -1283,3 +1283,60 @@
     view-transition-name: launch-guide;
   }
 }
+
+/* Carry the visitor's actual saved artwork across pages and languages. */
+.mast .has-brief {
+  padding: 0.61em 0.7em 0.61em 1em;
+  gap: 0.55em;
+  white-space: nowrap;
+}
+.has-brief b {
+  font-size: 0.88em;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  min-width: 1.85em;
+  height: 1.85em;
+  background: #b5eed9;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  border-radius: 2em;
+  animation: bookmark-in 0.55s var(--spring);
+}
+.has-brief:hover b {
+  background: var(--paper);
+}
+.saved-covers {
+  display: flex;
+  margin-right: 0.1em;
+}
+.saved-covers img {
+  width: 1.45em;
+  height: 1.62em;
+  object-fit: cover;
+  border: 1px solid var(--paper);
+  border-radius: 3px;
+  rotate: -9deg;
+  animation: bookmark-in 0.53s var(--spring);
+  transition: transform 0.55s var(--spring);
+}
+.saved-covers img + img {
+  margin-left: -0.73em;
+  rotate: 9deg;
+}
+.has-brief:hover .saved-covers img:first-child {
+  transform: translate(-0.11em, -0.18em) rotate(-4deg);
+}
+.has-brief:hover .saved-covers img + img {
+  transform: translate(0.11em, -0.2em) rotate(4deg);
+}
+@media (max-width: 380px), (min-width: 851px) and (max-width: 995px) {
+  .mast .has-brief .saved-covers {
+    display: none;
+  }
+  .mast .pill {
+    white-space: nowrap;
+    font-size: 0.84rem;
+  }
+}

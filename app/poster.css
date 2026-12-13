@@ -490,3 +490,92 @@ header .pill {
     animation: none;
   }
 }
+
+/* The hit area stays still while the glass floats and follows the hand. */
+.bloom-grip {
+  position: absolute;
+  inset: 8%;
+  border-radius: 50%;
+  cursor: grab;
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+@media (pointer: coarse), (any-pointer: coarse) {
+  .bloom-grip {
+    touch-action: manipulation;
+  }
+}
+.bloom-grip[data-held] {
+  cursor: grabbing;
+}
+.chrome:has([data-held]) .object,
+.chrome:has([data-held]) .offline .figure {
+  animation-play-state: paused;
+}
+.chrome .object:before {
+  content: "";
+  position: absolute;
+  inset: 2%;
+  border-radius: 50%;
+  pointer-events: none;
+  background:
+    radial-gradient(closest-side at 37% 65%, #23e2ffa6, transparent),
+    radial-gradient(closest-side at 69% 40%, #feb8f4bd, transparent),
+    radial-gradient(closest-side at 50% 33%, #fff7aa, transparent);
+  scale: 0.8;
+  opacity: 0;
+  transition:
+    scale 1.25s var(--spring),
+    opacity 1.2s;
+}
+.chrome:has([data-held]) .object:before {
+  opacity: 1;
+  scale: 1.24;
+  transition-duration: 0.35s;
+}
+.bloom-grip span {
+  position: absolute;
+  pointer-events: none;
+  right: -4%;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  color: #2c3430;
+  font:
+    510 clamp(0.78rem, 1vw, 1.15rem)/1.2 Body,
+    sans-serif;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  opacity: 0;
+  translate: -7px 0;
+  transition:
+    opacity 0.32s,
+    translate 0.54s var(--spring);
+}
+.bloom-grip span:before {
+  content: "";
+  width: 1.5em;
+  height: 1px;
+  background: currentColor;
+}
+.bloom-grip:not([data-held]):is(:hover, :focus-visible) span {
+  opacity: 1;
+  translate: 0;
+}
+@media (any-pointer: coarse), (max-width: 620px) {
+  .bloom-grip span {
+    bottom: -6%;
+    right: -9%;
+    font-size: 0.77rem;
+    opacity: 1;
+    translate: 0;
+    animation: illuminate 1s 1s backwards;
+  }
+  .bloom-grip[data-held] span {
+    opacity: 0;
+    animation: none;
+  }
+}

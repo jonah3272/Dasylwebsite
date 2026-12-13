@@ -6,7 +6,7 @@ import { Check, Plus, ArrowUp } from "lucide-react";
 
 const email = "dasylsumanponce01@gmail.com";
 const whatsapp = "https://wa.me/59177014779";
-import { categories, imagePath, projects } from "./projects";
+import { categories, thumbnail, projects } from "./projects";
 import { offers, Services } from "./Services";
 
 import { serviceNames, services, guides, guideNames } from "./directory";
@@ -131,7 +131,7 @@ export function Contact({
                     onClick={() => toggle(i)}
                     aria-pressed={selected.includes(i)}
                   >
-                    <img src={imagePath(item.photo)} alt="" loading="lazy" />
+                    <img {...thumbnail(item.photo)} alt="" loading="lazy" />
                     <span>{categories[i][es ? 1 : 0]}</span>
                     {selected.includes(i) ? <Check /> : <Plus />}
                   </button>

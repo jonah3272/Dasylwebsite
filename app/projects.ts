@@ -353,6 +353,15 @@ export const dimensions = (name: string) =>
   photos[name as keyof typeof photos] as [number, number, string];
 export const imagePath = (name: string) =>
   "/work/" + name + "." + (dimensions(name)?.[2] || "webp");
+export function thumbnail(name: string) {
+  const [width, height] = dimensions(name);
+  return {
+    src: "/cards/thumb-" + name + ".webp",
+    width,
+    height,
+    draggable: false,
+  };
+}
 export function photoProps(name: string, sizes = "100vw") {
   const [width, height] = dimensions(name);
   const src = imagePath(name);

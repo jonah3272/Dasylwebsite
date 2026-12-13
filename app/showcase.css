@@ -81,7 +81,7 @@
     opacity: 1;
   }
 }
-/* An unpinned, self-running spread. No scroll, wheel, or touch interception. */
+/* An unpinned, self-running spread. Horizontal gestures leave portrait scrolling native. */
 .work {
   padding-top: 0;
   scroll-margin-top: 1vw;
@@ -253,12 +253,6 @@
     transform: translate3d(0, 0, 0);
   }
 }
-.reel-scroll:not(.rolling) .track span {
-  animation-play-state: paused;
-}
-.reel-scroll.rolling .track span {
-  animation: timing 5.6s linear both;
-}
 @keyframes timing {
   from {
     transform: scaleX(0);
@@ -333,19 +327,6 @@
 }
 .counter span {
   opacity: 0.6;
-}
-.track {
-  position: relative;
-  height: 2px;
-  width: 100%;
-  background: #1112;
-}
-.track span {
-  position: absolute;
-  inset: 0;
-  background: var(--ink);
-  transform-origin: left;
-  transform: scaleX(var(--scrub));
 }
 .cover {
   border-radius: 0.48vw;
@@ -692,5 +673,167 @@ img {
   }
   to {
     opacity: 1;
+  }
+}
+
+.stage {
+  position: relative;
+}
+.stage .compact.save-project {
+  top: calc(1vw + clamp(12px, 1.5vw, 28px));
+  right: clamp(12px, 1.5vw, 28px);
+}
+.projection {
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.projection[data-peeking] {
+  cursor: grabbing;
+}
+.projection[data-peeking] .spread.current {
+  transform: translate3d(var(--pull), 0, 0);
+}
+.projection[data-peeking] .spread[data-incoming] {
+  visibility: visible;
+  z-index: 2;
+  transform: translate3d(calc(var(--pull) + var(--edge-in)), 0, 0);
+}
+.projection .spread[data-incoming] .film {
+  animation: none;
+}
+.projection[data-peeking] .spread.previous:not([data-incoming]) {
+  visibility: hidden;
+}
+.film-controls {
+  position: relative;
+  gap: 1.4vw;
+}
+.film-controls .caption {
+  flex-direction: column;
+  align-items: start;
+  gap: 0.3em;
+}
+.film-index {
+  width: clamp(255px, 26vw, 508px);
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: clamp(4px, 0.45vw, 9px);
+}
+.film-index button {
+  position: relative;
+  height: clamp(44px, 3.85vw, 78px);
+  flex: 1;
+  min-width: 0;
+  transition:
+    flex 0.68s var(--spring),
+    translate 0.52s var(--spring);
+}
+.film-index img {
+  height: 100%;
+  border-radius: clamp(4px, 0.4vw, 10px);
+  width: 100%;
+  object-fit: cover;
+  transition: opacity 0.44s;
+  opacity: 0.67;
+}
+.film-index button[aria-current] {
+  flex: 1.58;
+}
+.film-index button:is([aria-current], :focus-visible, :hover) img {
+  opacity: 1;
+}
+@media (hover: hover) {
+  .film-index button:hover {
+    translate: 0 -0.3em;
+  }
+}
+.film-index span,
+.film-index span:before {
+  position: absolute;
+  height: 2px;
+  left: 0;
+  right: 0;
+  border-radius: 3px;
+  background: #16171723;
+  bottom: -6px;
+}
+.film-index span:before {
+  content: "";
+  bottom: 0;
+  transform-origin: left;
+  background: var(--ink);
+}
+.rolling .film-index span:before {
+  animation: timing 5.6s linear both;
+}
+@media (max-width: 1100px) {
+  .film-controls .counter {
+    display: none;
+  }
+}
+@media (max-width: 850px) {
+  .stage .compact.save-project {
+    top: calc(3vw + 10px);
+  }
+  .film-controls {
+    display: grid;
+    grid-template-columns: 44px 1fr 44px;
+    row-gap: 1.05rem;
+    column-gap: 2vw;
+    grid-template-areas: "caption caption all" "previous strip next";
+  }
+  .film-controls .caption {
+    grid-area: caption;
+    min-height: 0;
+  }
+  .film-controls .caption a {
+    font-size: clamp(1.38rem, 5.8vw, 1.8rem);
+  }
+  .film-controls .transport {
+    display: contents;
+  }
+  .film-controls .transport a {
+    grid-area: all;
+    justify-self: end;
+    white-space: nowrap;
+    margin: 0;
+  }
+  .film-controls .transport button {
+    width: 44px;
+  }
+  .film-controls .transport button:first-of-type {
+    grid-area: previous;
+  }
+  .film-controls .transport button:last-of-type {
+    grid-area: next;
+  }
+  .film-index {
+    grid-area: strip;
+    position: relative;
+    width: min(100%, 336px);
+    translate: none;
+    left: auto;
+    justify-self: center;
+  }
+  .film-index button {
+    height: clamp(44px, 12vw, 62px);
+  }
+}
+@media (max-width: 385px) {
+  .film-controls .caption a {
+    font-size: 1.22rem;
+  }
+  .film-controls .caption span {
+    font-size: 0.775rem;
+  }
+  .film-controls .transport a {
+    font-size: 0.81rem;
+  }
+  .film-index button[aria-current] {
+    flex: 1.32;
   }
 }

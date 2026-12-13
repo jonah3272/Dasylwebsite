@@ -47,39 +47,67 @@ function Work({ es }: Local) {
   const [restored, ready] = useState(false);
   const returned = useRef(false);
   useEffect(() => {
-    try {
-      const prefs = JSON.parse(sessionStorage.getItem("ds-archive") || "{}");
-      setList(prefs.list === true);
-      if ([-1, 0, 1, 2, 3].includes(prefs.filter)) {
-        setFilter(prefs.filter);
-      }
-    } catch {}
-    ready(true);
+    // Wait until the saved references have hydrated before restoring the
+    // saved-only filter. A back/forward cache restore can also change them.
+    function restoreArchive() {
+      try {
+        const prefs = JSON.parse(sessionStorage.getItem("ds-archive") || "{}");
+        setList(prefs.list === true);
+        if ([-1, 0, 1, 2, 3].includes(prefs.filter)) setFilter(prefs.filter);
+      } catch {}
+      ready(true);
+    }
+    const frame = requestAnimationFrame(restoreArchive);
+    function onShow(e: PageTransitionEvent) {
+      if (e.persisted) restoreArchive();
+    }
+    window.addEventListener("pageshow", onShow);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("pageshow", onShow);
+    };
   }, []);
+  if (restored && filter === 3 && !saved.length) setFilter(-1);
   useEffect(() => {
     if (!restored) return;
-    if (filter === 3 && !saved.length) {
-      setFilter(-1);
-      return;
-    }
     try {
       sessionStorage.setItem("ds-archive", JSON.stringify({ list, filter }));
     } catch {}
-  }, [filter, list, saved.length, restored]);
+  }, [filter, list, restored]);
   useEffect(() => {
-    if (!restored || returned.current || !location.hash.startsWith("#piece-"))
-      return;
-    const target = document.getElementById(location.hash.slice(1));
-    if (!target) {
-      setFilter(-1);
+    if (!restored || returned.current) return;
+    const hash = location.hash;
+    const piece = hash.startsWith("#piece-");
+    const nav = performance.getEntriesByType("navigation")[0] as
+      PerformanceNavigationTiming | undefined;
+    // Restoring a compact index changes the height above deep links. Adjust
+    // once on entry, preserving the browser's own back/forward scroll position.
+    if (
+      !piece &&
+      (nav?.type !== "navigate" ||
+        (!list && filter === -1) ||
+        !["#about", "#guides", "#playground", "#services", "#contact"].includes(
+          hash,
+        ))
+    ) {
+      returned.current = true;
       return;
     }
     const frame = requestAnimationFrame(() => {
+      const target = document.getElementById(hash.slice(1));
+      if (!target) {
+        if (piece && filter !== -1) setFilter(-1);
+        return;
+      }
       returned.current = true;
-      target.scrollIntoView({ behavior: "instant", block: "center" });
+      if (location.hash === hash)
+        target.scrollIntoView({
+          behavior: "instant",
+          block: piece ? "center" : "start",
+        });
     });
     return () => cancelAnimationFrame(frame);
-  }, [restored, filter]);
+  }, [restored, filter, list]);
   const l = es ? 1 : 0;
   const shown = projects.filter((p) =>
     filter === 3

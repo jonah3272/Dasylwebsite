@@ -42,6 +42,7 @@ export function sync() {
 export function useScrollScene<T extends HTMLElement>(
   ref: RefObject<T | null>,
   apply: Update,
+  mode: "observe" | "measure" = "observe",
 ) {
   const current = useRef(apply);
   useLayoutEffect(() => {
@@ -52,8 +53,21 @@ export function useScrollScene<T extends HTMLElement>(
     if (!node) return;
     users++;
     const update: Update = (...args) => current.current(...args);
+    // Transformed canvases can receive a stale exit event during a resize
+    // or a fast scroll. Keep critical scenes in the shared read pass and
+    // use their actual bounds. A change of intersection just requests a read.
+    const measured = mode === "measure";
+    if (measured) {
+      scenes.set(node, update);
+      sync();
+    }
     const active = new IntersectionObserver(
-      ([entry]) => {
+      (entries) => {
+        if (measured) {
+          sync();
+          return;
+        }
+        const entry = entries[entries.length - 1];
         if (entry.isIntersecting) {
           scenes.set(node, update);
           node.classList.add("in-view");
@@ -63,7 +77,7 @@ export function useScrollScene<T extends HTMLElement>(
           node.classList.remove("in-view");
         }
       },
-      { rootMargin: "220px 0px" },
+      { rootMargin: measured ? "0px" : "220px 0px" },
     );
     const resize = new ResizeObserver(sync);
     resize.observe(node);
@@ -72,6 +86,7 @@ export function useScrollScene<T extends HTMLElement>(
     window.addEventListener("scroll", sync, { passive: true });
     window.addEventListener("resize", sync);
     window.addEventListener("pageshow", sync);
+    document.addEventListener("visibilitychange", sync);
     motion.addEventListener("change", sync);
     return () => {
       scenes.delete(node);
@@ -81,8 +96,9 @@ export function useScrollScene<T extends HTMLElement>(
         window.removeEventListener("scroll", sync);
         window.removeEventListener("resize", sync);
         window.removeEventListener("pageshow", sync);
+        document.removeEventListener("visibilitychange", sync);
         motion.removeEventListener("change", sync);
       }
     };
-  }, [ref]);
+  }, [ref, mode]);
 }

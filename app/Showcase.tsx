@@ -1,7 +1,13 @@
 "use client";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, type PointerEvent } from "react";
 import { ChevronLeft, ChevronRight, ArrowUpRight } from "lucide-react";
-import { projects, categories, photoProps, type Project } from "./projects";
+import {
+  projects,
+  categories,
+  thumbnail,
+  photoProps,
+  type Project,
+} from "./projects";
 import { SaveProject } from "./Brief";
 import { limit, ease, useScrollScene } from "./Motion";
 // Full-size artwork paired with individual print and digital applications.
@@ -39,15 +45,125 @@ export function Reel({ es }: { es: boolean }) {
     reverse: false,
   });
   const [active, setActive] = useState(false);
+  const [holding, hold] = useState(false);
+  const touch = useRef<{
+    id: number;
+    x: number;
+    y: number;
+    width: number;
+    start: number;
+    moved: boolean;
+    distance: number;
+  } | null>(null);
+  const blockClick = useRef(false);
+  function grab(e: PointerEvent<HTMLAnchorElement>) {
+    if (!e.isPrimary || e.button !== 0 || touch.current) return;
+    blockClick.current = false;
+    const el = e.currentTarget;
+    el.setPointerCapture(e.pointerId);
+    touch.current = {
+      id: e.pointerId,
+      x: e.clientX,
+      y: e.clientY,
+      start: e.timeStamp,
+      width: el.getBoundingClientRect().width,
+      moved: false,
+      distance: 0,
+    };
+    hold(true);
+  }
+  function pull(e: PointerEvent<HTMLAnchorElement>) {
+    const g = touch.current;
+    if (!g || g.id !== e.pointerId) return;
+    const dx = e.clientX - g.x,
+      dy = e.clientY - g.y;
+    if (!g.moved) {
+      if (Math.hypot(dx, dy) < 7) return;
+      blockClick.current = true;
+      if (Math.abs(dx) < Math.abs(dy)) {
+        drop(e, true);
+        return;
+      }
+      g.moved = true;
+      // A second swipe may start before the first one finishes settling.
+      e.currentTarget.querySelectorAll(".spread").forEach((frame) => {
+        frame.getAnimations().forEach((animation) => animation.cancel());
+      });
+    }
+    g.distance = limit(dx / g.width, -1, 1);
+    const el = e.currentTarget;
+    el.style.setProperty("--pull", 100 * g.distance + "%");
+    const next =
+      programme[(at + count + (dx < 0 ? 1 : -1)) % count].project.slug;
+    if (el.dataset.peeking === next) return;
+    el.dataset.peeking = next;
+    el.style.setProperty("--edge-in", dx < 0 ? "100%" : "-100%");
+    el.querySelectorAll<HTMLElement>(".spread").forEach((frame) => {
+      frame.toggleAttribute(
+        "data-incoming",
+        frame.dataset.slug === el.dataset.peeking,
+      );
+    });
+  }
+  function drop(e: PointerEvent<HTMLAnchorElement>, cancel = false) {
+    const g = touch.current;
+    if (!g || g.id !== e.pointerId) return;
+    touch.current = null;
+    hold(false);
+    const el = e.currentTarget;
+    if (el.hasPointerCapture(g.id)) el.releasePointerCapture(g.id);
+    if (!g.moved) return;
+    const step = g.distance < 0 ? 1 : -1;
+    const speed =
+      Math.abs(g.distance * g.width) / Math.max(1, e.timeStamp - g.start);
+    const commit =
+      !cancel &&
+      (Math.abs(g.distance) > 0.15 ||
+        (speed > 0.34 && Math.abs(g.distance * g.width) > 22));
+    const incoming = el.querySelector<HTMLElement>("[data-incoming]")!;
+    const outgoing = el.querySelector<HTMLElement>(".current")!;
+    // Continue from the actual release position. Keep the browser in charge of
+    // vertical scrolling, even on a full-height spread.
+    const settle = (frame: HTMLElement, from: number, to: number) => {
+      const pos = (n: number) => "translate3d(" + 100 * n + "%,0,0)";
+      frame.animate(
+        [
+          { transform: pos(from), visibility: "visible" },
+          { transform: pos(to), visibility: "visible" },
+        ],
+        {
+          duration: Math.max(180, Math.abs(to - from) * 470),
+          easing: "cubic-bezier(.18,.72,.22,1)",
+        },
+      );
+    };
+    settle(outgoing, g.distance, commit ? -step : 0);
+    settle(incoming, g.distance + step, commit ? 0 : step);
+    incoming.removeAttribute("data-incoming");
+    delete el.dataset.peeking;
+    if (commit)
+      setFrame({ at: (at + step + count) % count, was: -1, reverse: step < 0 });
+  }
+  const inFrame = useRef(false);
   // Drive the print pair in opposite directions as it enters the viewport.
   // No scroll capture, fixed stage, or wheel handler.
-  useScrollScene(ref, (node, rect, height, reduce) => {
-    const entry = reduce
-      ? 1
-      : ease((height - rect.top) / Math.min(rect.height * 0.72, height * 0.65));
-    node.style.setProperty("--arrival", String(1 - entry));
-  });
-  const inFrame = useRef(false);
+  useScrollScene(
+    ref,
+    (node, rect, height, reduce) => {
+      const entry = reduce
+        ? 1
+        : ease(
+            (height - rect.top) / Math.min(rect.height * 0.72, height * 0.65),
+          );
+      node.style.setProperty("--arrival", String(1 - entry));
+      const visible = rect.bottom > 0 && rect.top < height && !document.hidden;
+      if (visible !== inFrame.current) {
+        inFrame.current = visible;
+        setActive(visible);
+      }
+    },
+    "measure",
+  );
   const l = es ? 1 : 0,
     target = programme[at].project;
   const prefix = (es ? "/es" : "") + "/work/";
@@ -59,29 +175,15 @@ export function Reel({ es }: { es: boolean }) {
     }));
   }
   useEffect(() => {
-    const element = ref.current!;
-    const visibility = () => {
-      setActive(inFrame.current && !document.hidden);
-    };
-    const intersection = new IntersectionObserver(([entry]) => {
-      inFrame.current = entry.isIntersecting;
-      visibility();
-    });
-    intersection.observe(element);
-    visibility();
-    document.addEventListener("visibilitychange", visibility);
-    return () => {
-      intersection.disconnect();
-      document.removeEventListener("visibilitychange", visibility);
-    };
-  }, []);
-  useEffect(() => {
-    if (!active) return;
+    if (!active || holding) return;
     const tick = window.setTimeout(() => advance(1), 5600);
     return () => window.clearTimeout(tick);
-  }, [active, at]);
+  }, [active, at, holding]);
   return (
-    <div ref={ref} className={"reel-scroll" + (active ? " rolling" : "")}>
+    <div
+      ref={ref}
+      className={"reel-scroll" + (active && !holding ? " rolling" : "")}
+    >
       <div
         className="stage"
         role="region"
@@ -100,12 +202,21 @@ export function Reel({ es }: { es: boolean }) {
           aria-label={
             (es ? "Ver proyecto · " : "View project · ") + target.name
           }
+          onPointerDown={grab}
+          onPointerMove={pull}
+          onPointerUp={(e) => drop(e)}
+          onPointerCancel={(e) => drop(e, true)}
+          onLostPointerCapture={(e) => drop(e, true)}
+          onClick={(e) => {
+            if (blockClick.current && e.detail) e.preventDefault();
+          }}
           draggable={false}
         >
           {programme.map(({ primary, project, details }, i) => (
             <div
               aria-hidden={i !== at}
               key={project.slug}
+              data-slug={project.slug}
               className={
                 "spread spread-" +
                 project.slug +
@@ -143,17 +254,39 @@ export function Reel({ es }: { es: boolean }) {
             </div>
           ))}
         </a>
+        <SaveProject compact p={target} es={es} />
         <div className="film-controls">
           <span className="counter">
             {pad(at + 1)} <span>/ {pad(count)}</span>
           </span>
           <div className="caption">
             <a key={at} data-project={target.slug} href={prefix + target.slug}>
-              {target.name}
+              {target.name} <ArrowUpRight strokeWidth={1.5} />
             </a>
             <span>
               {target.categories.map((c) => categories[c][l]).join(" · ")}
             </span>
+          </div>
+          <div
+            className="film-index"
+            role="group"
+            aria-label={es ? "Elegir proyecto" : "Choose project"}
+          >
+            {programme.map(({ project, primary }, i) => (
+              <button
+                key={project.slug}
+                type="button"
+                aria-current={i === at ? "true" : undefined}
+                aria-label={(es ? "Mostrar " : "Show ") + project.name}
+                title={project.name}
+                onClick={() => {
+                  if (i !== at) advance(i - at);
+                }}
+              >
+                <img {...thumbnail(primary)} alt="" loading="lazy" />
+                {i === at && <span key={active && !holding ? "run" : "idle"} />}
+              </button>
+            ))}
           </div>
           <div className="transport">
             <a href="#archive">{es ? "Todo el archivo" : "All projects"}</a>
@@ -170,12 +303,6 @@ export function Reel({ es }: { es: boolean }) {
               <ChevronRight />
             </button>
           </div>
-        </div>
-        <div className="track" aria-hidden="true">
-          <span
-            key={at + (active ? "a" : "i")}
-            style={{ transform: "scaleX(" + (at + 1) / count + ")" }}
-          />
         </div>
       </div>
     </div>
