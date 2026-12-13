@@ -105,10 +105,12 @@ export function Sculpture({
     }
     const resize = new ResizeObserver(([entry]) => {
       const measured = Math.min(
-        hero ? 2048 : 1536,
+        hero ? 2160 : 1536,
         Math.round(
           entry.contentRect.width *
-            Math.min(4, Math.max(hero ? 2.25 : 1.85, devicePixelRatio * 1.25)),
+            (hero
+              ? Math.min(4.5, Math.max(2.25, devicePixelRatio * 1.75))
+              : Math.min(4, Math.max(1.85, devicePixelRatio * 1.25))),
         ),
       );
       if (measured > 0 && measured !== canvas.width) {
@@ -158,20 +160,19 @@ export function Sculpture({
       y += (yTo - y) * blend;
       // Spin in local space, then tilt the spin axis and precess it
       // around the viewer. The home page keeps a gentler, face-on pose.
-      const clock = calm ? t * 0.18 : t;
+      const clock = calm ? t * (hero ? 0.29 : 0.18) : t;
       const angle = hero
-        ? 0.19 + (calm ? 0.018 : 0.285) * Math.sin(clock * 0.97)
+        ? 0.19 + (calm ? 0.08 : 0.397) * Math.sin(clock * 1.12)
         : (calm ? 0.38 : 0.82) + (calm ? 0.11 : 0.45) * Math.sin(clock * 0.92);
       const yaw = hero
-        ? -0.18 * Math.cos(clock * 0.87) + 0.19 * Math.sin(clock * 1.09)
+        ? -0.18 * Math.cos(clock * 0.94) +
+          (calm ? 0.065 : 0.258) * Math.sin(clock * 1.22)
         : 0.29 * Math.sin(clock * 0.69);
       const ax = angle + y + scroll * 0.56;
       const ay = yaw + x + twist * 0.46;
       const local = hero ? 0 : -clock * 1.93;
       const roll = hero
-        ? calm
-          ? 0
-          : clock * 0.245 + 0.054 * Math.sin(clock * 1.05)
+        ? clock * 0.366 + 0.062 * Math.sin(clock * 1.13)
         : clock * 0.74 + 0.14 * Math.sin(clock * 0.71);
       const az = 0.45 + roll + scroll * 1.48 + twist;
       if (gl || cpu) {
@@ -187,12 +188,17 @@ export function Sculpture({
       } else {
         // Continuous fallback roll runs on the compositor. Only update the
         // outer transform for scroll and pointer movement.
-        const offset = hero ? -(scroll * 1.48) : 0.45 - az - local;
+        const offset = hero
+          ? -(scroll * 1.48 + (calm ? roll : 0))
+          : 0.45 - az - local;
         const pose =
           "perspective(1700px) rotateX(" +
-          ((hero ? y : 0.54 * Math.sin(ax)) + scroll * 0.28) +
+          ((hero ? y + 0.5 * (angle - 0.19) : 0.54 * Math.sin(ax)) +
+            scroll * 0.28) +
           "rad) rotateY(" +
-          (hero ? x : 0.51 * Math.sin(ay) + 0.24 * Math.cos(clock)) +
+          (hero
+            ? x + 0.5 * (yaw + 0.18)
+            : 0.51 * Math.sin(ay) + 0.24 * Math.cos(clock)) +
           "rad) rotateZ(" +
           (offset +
             y * 0.35 +
@@ -232,7 +238,7 @@ export function Sculpture({
       setLive(false);
       el.dataset.renderer = "software";
       try {
-        cpu = softwareGlass(backup, ready, still);
+        cpu = softwareGlass(backup, ready, still, hero);
       } catch {
         still();
       }
@@ -248,7 +254,7 @@ export function Sculpture({
         attempted = true;
         el.dataset.started = "true";
         try {
-          gl = createGlass(canvas);
+          gl = createGlass(canvas, hero);
         } catch {
           gl = null;
         }
@@ -292,7 +298,7 @@ export function Sculpture({
         {(hero ? [1] : [0, 1, 2]).map((id) => (
           <div key={id} className={"figure object-" + id}>
             <img
-              src={"/glass" + id + ".webp"}
+              src={id === 1 ? "/bloom-hd.webp" : "/glass" + id + ".webp"}
               alt=""
               loading={hero ? "eager" : "lazy"}
               fetchPriority={hero ? "high" : "auto"}

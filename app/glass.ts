@@ -12,6 +12,10 @@ varying float light;
 const float tau = 6.28318530718;
 vec3 spine(float t) {
  float r=2.04+.82*cos(5.*t);
+#ifdef BLOOM
+ float s=sin(5.*t);
+ return vec3(r*cos(t)+.108*sin(t)*s,r*sin(t)-.108*cos(t)*s,.79*s);
+#else
  vec3 bloom=vec3(r*cos(t),r*sin(t),.62*sin(5.*t));
  if (form == 1.) return bloom;
  vec3 knot=vec3(sin(t)+2.*sin(2.*t),cos(t)-2.*cos(2.*t),-1.04*sin(3.*t));
@@ -19,6 +23,7 @@ vec3 spine(float t) {
  if(form<1.)return mix(knot,bloom,form);
  if(form<2.)return mix(bloom,eight,form-1.);
  return mix(eight,knot,form-2.);
+#endif
 }
 mat2 rotate(float a) {
   return mat2(cos(a),sin(a),-sin(a),cos(a));
@@ -36,7 +41,11 @@ void main(){
   vec3 u=normalize(cross(axis,vec3(0.,0.,1.)));
   vec3 v=cross(u,axis);
   vec3 n=cos(tau*uv.y)*u+sin(tau*uv.y)*v;
+#ifdef BLOOM
+  float radius=.60;
+#else
   float radius = form < 1. ? mix(.81,.60,form) : (form < 2. ? mix(.60,.9,form-1.) : mix(.9,.81,form-2.));
+#endif
   vec3 p=spine(t)+radius*n;
   float occlusion=0.;
   for(int i=0;i<16;i++){
@@ -61,6 +70,57 @@ float strip(float x,float w,float blur) {
   return 1.-smoothstep(w,w+blur,abs(x));
 }
 void main(){
+#ifdef BLOOM
+  vec3 n=normalize(normal);
+  vec3 r=reflect(vec3(0.,0.,-1.),n);
+  float rim=1.-max(n.z,0.);
+  float t=.26*sin(time*.81)+.11*sin(time*1.22);
+  float x=r.x, y=r.y, z=r.z;
+  float v=y+.17*sin(3.5*x+.9*z)+.17*x;
+  float u=x-.19*y+.12*z;
+
+  // The studio is wrapped around the surface, with a cool floor and luminous ceiling.
+  float a=smoothstep(-.46,.29,v);
+  vec3 sky=mix(vec3(.06,.062,.135),vec3(.95,1.01,1.06),a);
+  sky+=vec3(.036,.055,.076)*cos(8.*v+2.*x);
+  sky+=vec3(.72,.73,.76)*strip(v+.85,.055,.29);
+  sky*=1.-.94*strip(v+.32,.084,.103);
+  sky*=1.-.78*strip(u-.68,.045,.105);
+  sky*=1.-.76*strip(v-.35,.02,.074);
+  sky*=1.-.57*strip(.23+x-.42*y-.76*z,.047,.104);
+  sky+=vec3(.29,.31,.32)*strip(v+.55,.009,.073);
+
+  // The base coat reflects petrol blue, turquoise, peach, violet and pearl.
+  float h=1.8*n.x+1.95*n.y+3.16*rim+.82*position.x-.66*position.y+.85*v+t;
+  vec3 spectral=.52+.48*cos(h+hue);
+  spectral.g+=.22*spectral.r;
+  spectral.b+=.11*spectral.g;
+  vec3 metal=sky*(.336+spectral*.836);
+  metal+=vec3(.055,.043,.125)*strip(v+.28,.018,.15);
+  metal+=vec3(.14,.72,.91)*strip(v+.69,.01,.096)*smoothstep(-.96,.05,x);
+  metal+=vec3(.95,.55,.26)*strip(x+.44+.41*y,.012,.12)*smoothstep(-.02,.7,y);
+
+  // Broad studio strips, with narrow cores and silver pinstripes.
+  float highlight=.86*strip(v-.65,.058,.138)+.74*strip(v+.62,.017,.047);
+  highlight+=1.12*strip(x+.68+.24*y+.09*z,.065,.103)*smoothstep(-.62,.10,z);
+  highlight+=.94*strip(v+.21,.009,.033)+1.08*strip(x-.89+.23*y,.01,.04);
+  highlight+=.86*strip(v-.48,.005,.028);
+  highlight+=.58*strip(v+.465,.003,.028);
+  highlight+=.42*strip(x+.37+.36*y+.21*z,.006,.037);
+  float key=strip(v-.105,.046,.16)*smoothstep(-.55,.2,z);
+  float accent=strip(v-.008,.009,.017)*smoothstep(-.4,.4,z);
+  highlight += .36*key+.55*accent;
+  metal=mix(metal,vec3(1.),min(highlight,1.));
+  metal=mix(metal,vec3(.036,.046,.084),.92*smoothstep(.56,.885,rim));
+  metal+=vec3(.58,.68,.82)*strip(rim-.68,.014,.066);
+  metal+=vec3(.42,.43,.45)*smoothstep(.89,.98,rim);
+  metal*=.29+.742*light;
+  metal+=vec3(.22,.23,.26)*smoothstep(.62,1.15,highlight)*light*(1.-smoothstep(.43,.77,rim));
+  metal=metal/(1.+max(metal-.89,vec3(0.))*.79);
+  metal+=vec3(.015,.022,.029);
+  metal.g=metal.g*.988+.019*metal.b;
+  gl_FragColor=vec4(metal,1.);
+#else
   vec3 n=normalize(normal);
   vec3 view = vec3(0.,0.,1.);
   vec3 r = reflect(-view,n);
@@ -88,6 +148,7 @@ void main(){
   vec3 color = pastel*sky*(.27+.78*light) + softbox*vec3(.95,.985,1.)*(.60+.45*light);
   color += vec3(.014,.021,.042);
   gl_FragColor=vec4(color,1.);
+#endif
 }`;
 
 export const palettes = [
@@ -96,7 +157,7 @@ export const palettes = [
   [0.65, 1.28, 3.38],
 ];
 
-export function createGlass(canvas: HTMLCanvasElement) {
+export function createGlass(canvas: HTMLCanvasElement, hero: boolean) {
   const gl = canvas.getContext("webgl", {
     alpha: true,
     antialias: true,
@@ -109,7 +170,7 @@ export function createGlass(canvas: HTMLCanvasElement) {
     [gl.FRAGMENT_SHADER, fragment],
   ] as const) {
     const shader = gl.createShader(type)!;
-    gl.shaderSource(shader, source);
+    gl.shaderSource(shader, (hero ? "#define BLOOM\n" : "") + source);
     gl.compileShader(shader);
     gl.attachShader(program, shader);
     gl.deleteShader(shader);
@@ -120,8 +181,8 @@ export function createGlass(canvas: HTMLCanvasElement) {
     return null;
   }
   gl.useProgram(program);
-  const length = 300,
-    sides = 72;
+  const length = hero ? 360 : 300,
+    sides = hero ? 96 : 72;
   const coords: number[] = [],
     cells: number[] = [];
   for (let i = 0; i <= length; i++) {

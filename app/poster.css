@@ -173,7 +173,7 @@ header .pill {
   height: 12%;
   background: radial-gradient(ellipse closest-side, #134a5338, transparent);
   opacity: 0.68;
-  animation: penumbra 4s ease-in-out infinite alternate;
+  animation: penumbra 3.08s ease-in-out infinite alternate;
 }
 @keyframes penumbra {
   to {
@@ -189,14 +189,14 @@ header .pill {
   }
 }
 .chrome .object {
-  animation: suspend 3.35s ease-in-out infinite alternate;
+  animation: suspend 3.08s ease-in-out infinite alternate;
 }
 @keyframes suspend {
   from {
     transform: translate3d(0, 1.4%, 0);
   }
   to {
-    transform: translate3d(0, -3%, 0);
+    transform: translate3d(0, -3.45%, 0);
   }
 }
 .object,
@@ -447,7 +447,7 @@ header .pill {
 }
 /* The still also provides a moving first paint before JS and 3D are ready. */
 .chrome .offline .figure {
-  animation: first-turn 23.7s linear infinite;
+  animation: first-turn 17.2s linear infinite;
 }
 .chrome .object.live .offline .figure,
 .chrome .object[data-started]:not(.in-view) .figure {

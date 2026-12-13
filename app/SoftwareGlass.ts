@@ -4,15 +4,30 @@ export function softwareGlass(
   canvas: HTMLCanvasElement,
   ready: () => void,
   fail: () => void,
+  hero: boolean,
 ) {
   const ctx = canvas.getContext("2d", { alpha: true });
   if (!ctx || typeof Worker === "undefined") return null;
-  const worker = new Worker("/chrome-worker.js");
+  const worker = new Worker("/chrome-worker.js?v=2", {
+    name: hero ? "bloom" : "playground",
+  });
+  // On machines with slower software rasterization, keep the rotation
+  // in sync with the display while the next set of reflections is drawn.
+  let requestedRoll = 0,
+    displayedRoll = 0,
+    pendingRoll = 0;
+  function syncRoll() {
+    if (hero)
+      canvas.style.transform =
+        "rotate(" + (displayedRoll - requestedRoll) + "rad)";
+  }
+  const min = hero ? 1080 : 880,
+    max = hero ? 1480 : 1280;
   let busy = false,
     buffer: ArrayBuffer | undefined,
     closed = false;
   let started = 0,
-    target = 1280,
+    target = hero ? 1280 : max,
     average = 0,
     count = 0;
   worker.onmessage = ({
@@ -30,13 +45,15 @@ export function softwareGlass(
       0,
       0,
     );
+    displayedRoll = pendingRoll;
+    syncRoll();
     ready();
     // Adapt to sustained device speed, ignoring shader setup and tab suspension.
     const ms = performance.now() - started;
-    if (count++ > 3 && ms < 180) {
+    if (count++ > 3 && ms < 350) {
       average = average ? average * 0.9 + ms * 0.1 : ms;
-      if (count % 36 === 0 && average > 34 && target > 880) target -= 100;
-      else if (count % 90 === 0 && average < 16 && target < 1280) target += 100;
+      if (count % 36 === 0 && average > 34 && target > min) target -= 100;
+      else if (count % 90 === 0 && average < 16 && target < max) target += 100;
     }
   };
   worker.onerror = () => {
@@ -53,7 +70,11 @@ export function softwareGlass(
       size: number,
       local: number,
     ) {
-      if (closed || busy) return;
+      if (closed) return;
+      requestedRoll = z;
+      syncRoll();
+      if (busy) return;
+      pendingRoll = z;
       busy = true;
       const width = Math.min(size, target);
       started = performance.now();
