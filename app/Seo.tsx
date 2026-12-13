@@ -1,54 +1,186 @@
 import type { Metadata } from "next";
-import { categories, projects, imagePath, type Project } from "./projects";
+import {
+  projects,
+  plates,
+  imagePath,
+  dimensions,
+  type Project,
+} from "./projects";
+import {
+  services,
+  guides,
+  serviceNames,
+  guideNames,
+  workPath,
+  type Pair,
+  type Entry,
+} from "./directory";
 
 export const origin = "https://dasyl-suman.statler.chatgpt.site";
-function details(es: boolean, project?: Project) {
-  const l = es ? 1 : 0;
-  const services = project?.categories.map((c) => categories[c][l]) ?? [];
-  const disciplines = new Intl.ListFormat(es ? "es" : "en", {
-    style: "long",
-    type: "conjunction",
-  }).format(services);
-  const title = project
-    ? project.name + " · " + disciplines + " | Dasyl Suman"
-    : es
-      ? "Dasyl Suman | Branding, packaging y redes sociales en Bolivia"
-      : "Dasyl Suman | Brand Identity, Packaging & Social Media Design";
-  const description = project
-    ? es
-      ? `${project.name}, un proyecto de ${disciplines.toLowerCase()} para ${project.industry[1].toLowerCase()}. ${project.alt[1]}.`
-      : `${project.name}, a ${disciplines.toLowerCase()} project for ${project.industry[0].toLowerCase()}. ${project.alt[0]}.`
-    : es
-      ? "Dirección de arte, diseño de identidad visual, envases y campañas para redes sociales. Explora el trabajo de Dasyl Suman en Santa Cruz de la Sierra y cotiza tu proyecto."
-      : "Explore brand identity, packaging and social media campaigns by Dasyl Suman, an independent art director in Santa Cruz, Bolivia. Get a custom project quote.";
-  const suffix = project ? "/work/" + project.slug : "";
-  const english = origin + (suffix || "/"),
-    spanish = origin + "/es" + suffix;
+export const home: Entry = {
+  paths: ["/", "/es"],
+  title: [
+    "Dasyl Suman | Brand Identity, Packaging & Social Media Design",
+    "Dasyl Suman | Branding, packaging y redes sociales en Bolivia",
+  ],
+  description: [
+    "Independent art director and designer in Santa Cruz, Bolivia. Explore Dasyl Suman’s brand identities, packaging and social campaigns or request a project quote.",
+    "Soy Dasyl Suman, directora de arte y diseñadora en Santa Cruz de la Sierra, Bolivia. Explora mis proyectos de identidad visual, envases y redes sociales y pide una cotización.",
+  ],
+  picture: "frutiva",
+  alt: [
+    "Frutiva Açaí identity by Dasyl Suman",
+    "Identidad de Frutiva Açaí por Dasyl Suman",
+  ],
+};
+const caseText: Record<string, [Pair, Pair]> = {
+  amazu: [
+    [
+      "Bolivian Açaí Branding & Packaging",
+      "Identidad y envases de açaí boliviano",
+    ],
+    [
+      "Explore the identity for Amazu’s international açaí range, from the berry emblem and embossed paper to botanical illustrations on cups and boxes.",
+      "Descubre la identidad de Amazu para el mercado internacional, desde el símbolo del açaí en relieve hasta las ilustraciones botánicas en vasos y cajas.",
+    ],
+  ],
+  frutiva: [
+    ["Açaí Shop Branding & Packaging", "Identidad de marca y packaging"],
+    [
+      "See how Frutiva’s three-berry signature connects açaí cups, takeaway bags, a storefront and social media for the Bolivian market.",
+      "Tres bayas identifican a Frutiva en vasos, bolsas, letreros y piezas para redes sociales. Un proyecto de branding y packaging para el mercado boliviano.",
+    ],
+  ],
+  epicurean: [
+    ["Pink Salt Label Design", "Diseño de etiquetas de sal rosada"],
+    [
+      "Discover how an Andean landscape wraps around a pink salt grinder and carries across the Epicurean Andes spice range, from label to tote bag.",
+      "Un paisaje andino envuelve un molinillo de sal rosada y conecta las etiquetas, los envases y las bolsas de Epicurean Andes. Diseño de packaging con Icónica.",
+    ],
+  ],
+  apego: [
+    ["Cold Brew Social Campaign", "Campaña de café frío para redes"],
+    [
+      "A social campaign following Apego bottled coffee from workout to desk. See how product photography and orange headlines tie the scenes together.",
+      "Del gimnasio al escritorio, una campaña de café frío para redes sociales. El color naranja y la fotografía de producto conectan las piezas de Apego Coffee.",
+    ],
+  ],
+  hera: [
+    ["Real Estate Brand Identity", "Identidad de marca inmobiliaria"],
+    [
+      "A fine gold portrait becomes a seal, a business card and a stationery system. Explore the real estate identity designed for Hera Tower.",
+      "Un retrato en línea dorada se transforma en sello, tarjeta y papelería. Conoce el diseño de identidad visual para el proyecto inmobiliario Hera Tower.",
+    ],
+  ],
+  tomate: [
+    ["Food & Lifestyle Social Design", "Diseño gastronómico para redes"],
+    [
+      "Art direction for food and lifestyle posts. Discover how Tomate Nota uses questions, ingredient photography and lettering across stories and posts.",
+      "Dirección de arte para contenidos de alimentación y estilo de vida. Explora cómo Tomate Nota combina titulares y fotografía en historias y publicaciones.",
+    ],
+  ],
+  aperta: [
+    ["Healthcare Brand Identity", "Identidad visual para salud"],
+    [
+      "Explore the four-part cross behind Aperta’s healthcare identity and see how it adapts to stationery, uniforms and campaign photography.",
+      "Una cruz de cuatro piezas da forma a la identidad de Aperta. Descubre sus aplicaciones en papelería, uniformes y campañas de salud.",
+    ],
+  ],
+  colossus: [
+    ["Beverage Packaging & Campaign", "Envases y campaña de bebidas"],
+    [
+      "A beverage packaging system for six flavors. See the color bands, slim can illustrations and product campaign designed for Colossus.",
+      "Diseño de latas para seis sabores de Colossus. Conoce las ilustraciones, el código de color por variedad y su adaptación a una campaña de bebidas.",
+    ],
+  ],
+  vitalia: [
+    ["Healthcare Social Campaign", "Campaña de salud en redes"],
+    [
+      "A healthcare campaign combining playful illustration and photographic compositions. Explore Vitalia+Salud’s visual approach to digital overload.",
+      "Ilustraciones y composiciones fotográficas para hablar de bienestar y saturación digital en redes sociales. Conoce la campaña visual de Vitalia+Salud.",
+    ],
+  ],
+  apex: [
+    ["Financial Services Branding", "Branding para servicios financieros"],
+    [
+      "See how a cyan stroke from the Apex Finanzas logo becomes a flexible graphic system across business stationery, mobile screens and a brand campaign.",
+      "La curva del logotipo de Apex Finanzas se extiende a la papelería, las pantallas de celular y la campaña. Explora el sistema de identidad visual financiera.",
+    ],
+  ],
+};
+export function projectEntry(p: Project): Entry {
+  const [focus, description] = caseText[p.slug];
   return {
-    title,
+    paths: [workPath(p.slug, false), workPath(p.slug, true)],
+    title: [
+      p.name + " | " + focus[0] + " · Dasyl Suman",
+      p.name + " | " + focus[1] + " · Dasyl Suman",
+    ],
     description,
-    spanish,
-    english,
-    url: es ? spanish : english,
-    image: origin + imagePath(project?.slug || "frutiva"),
+    picture: p.cover || p.slug,
+    alt: p.alt,
   };
 }
-export function pageMeta(es: boolean, project?: Project): Metadata {
-  const { title, description, spanish, english, url, image } = details(
-    es,
-    project,
-  );
+export const allEntries = [
+  home,
+  ...projects.map(projectEntry),
+  ...services,
+  ...guides,
+];
+export function pageMeta(
+  es: boolean,
+  p?: Project,
+  entry = p ? projectEntry(p) : home,
+): Metadata {
+  const l = es ? 1 : 0,
+    guide = guides.includes(entry);
+  const title = entry.title[l],
+    description = entry.description[l],
+    en = origin + entry.paths[0],
+    spanish = origin + entry.paths[1],
+    url = es ? spanish : en;
+  const [width, height, ext] = p
+    ? dimensions(entry.picture)
+    : [1200, 630, "jpg"];
+  const slug =
+    entry === home
+      ? es
+        ? "es-home"
+        : "en-home"
+      : entry.paths[l].slice(1).replaceAll("/", "-");
+  const image = p
+    ? origin + imagePath(entry.picture)
+    : origin + "/cards/" + slug + ".jpg";
+  const alt =
+    entry === home
+      ? es
+        ? "Dasyl Suman junto a su flor cromada"
+        : "Dasyl Suman wordmark and iridescent chrome flower"
+      : entry.alt[l];
   return {
     title,
     description,
+    authors: [{ name: "Dasyl Suman", url: origin + home.paths[l] + "#about" }],
+    creator: "Dasyl Suman",
+    robots: {
+      index: true,
+      follow: true,
+      googleBot: {
+        index: true,
+        follow: true,
+        "max-image-preview": "large",
+        "max-snippet": -1,
+        "max-video-preview": -1,
+      },
+    },
     alternates: {
       canonical: url,
-      languages: { es: spanish, en: english, "x-default": english },
+      languages: { en, es: spanish, "x-default": en },
     },
     openGraph: {
       title,
       description,
-      type: "website",
+      type: guide ? "article" : "website",
       url,
       siteName: "Dasyl Suman",
       locale: es ? "es_BO" : "en_US",
@@ -56,7 +188,10 @@ export function pageMeta(es: boolean, project?: Project): Metadata {
       images: [
         {
           url: image,
-          alt: project?.alt[es ? 1 : 0] || "Frutiva Açaí · Dasyl Suman",
+          alt,
+          width,
+          height,
+          type: ext === "jpg" ? "image/jpeg" : "image/webp",
         },
       ],
     },
@@ -64,61 +199,176 @@ export function pageMeta(es: boolean, project?: Project): Metadata {
       card: "summary_large_image",
       title,
       description,
-      images: [image],
+      images: [{ url: image, alt }],
     },
   };
 }
 export function Structured({
   es,
-  project,
+  project: p,
+  entry = p ? projectEntry(p) : home,
 }: {
   es: boolean;
   project?: Project;
+  entry?: Entry;
 }) {
-  const { url, description, image } = details(es, project);
+  const l = es ? 1 : 0,
+    lang = es ? "es" : "en",
+    url = origin + entry.paths[l],
+    title = entry.title[l],
+    description = entry.description[l],
+    service = services.indexOf(entry),
+    guide = guides.indexOf(entry),
+    isHome = entry === home;
+  const address = (e: Entry) => origin + e.paths[l],
+    ref = (id: string) => ({ "@id": id }),
+    owner = ref(origin + "/#dasyl"),
+    site = ref(origin + "/#website");
   const person = {
     "@type": "Person",
-    "@id": origin + "/#dasyl",
+    ...owner,
     name: "Dasyl Suman",
     jobTitle: es
-      ? "Directora de arte y diseñadora industrial"
-      : "Art director and industrial designer",
-    url: es ? origin + "/es" : origin + "/",
+      ? "Directora de arte y diseñadora multidisciplinaria"
+      : "Art director and multidisciplinary designer",
+    url: origin + "/",
     image: origin + imagePath("dasyl"),
-    homeLocation: { "@type": "City", name: "Santa Cruz de la Sierra, Bolivia" },
-    knowsAbout: categories.map((c) => c[es ? 1 : 0]),
+    homeLocation: {
+      "@type": "City",
+      name: "Santa Cruz de la Sierra",
+      containedInPlace: { "@type": "Country", name: "Bolivia" },
+    },
+    knowsAbout: serviceNames.map((c) => c[l]),
     sameAs: [
       "https://www.instagram.com/dasylsumanp/",
       "https://www.behance.net/dasylsuman",
       "https://www.linkedin.com/in/dasyl-suman-ponce-aa8047138/",
     ],
   };
-  const item = project
-    ? { "@type": "CreativeWork", name: project.name, image, creator: person }
-    : {
-        "@type": "CollectionPage",
+  const website = {
+    "@type": "WebSite",
+    ...site,
+    name: "Dasyl Suman",
+    url: origin + "/",
+    inLanguage: ["en", "es"],
+    publisher: owner,
+  };
+  const name =
+    p?.name ??
+    (service >= 0
+      ? serviceNames[service][l]
+      : guide >= 0
+        ? guideNames[guide][l]
+        : "Dasyl Suman");
+  const asset = (id: string, alt: string) => {
+    const [width, height] = dimensions(id);
+    return {
+      "@type": "ImageObject",
+      contentUrl: origin + imagePath(id),
+      width,
+      height,
+      caption: alt,
+      creator: owner,
+    };
+  };
+  const primary = isHome
+    ? {
+        "@type": "ImageObject",
+        contentUrl: origin + "/cards/" + lang + "-home.jpg",
+        width: 1200,
+        height: 630,
+        caption: title,
+      }
+    : asset(entry.picture, entry.alt[l]);
+  const crumbs = {
+    "@type": "BreadcrumbList",
+    "@id": url + "#breadcrumb",
+    itemListElement: [
+      {
+        "@type": "ListItem",
+        position: 1,
         name: "Dasyl Suman",
-        about: person,
-        mainEntity: {
-          "@type": "ItemList",
-          itemListElement: projects.map((p, i) => ({
-            "@type": "ListItem",
-            position: i + 1,
-            name: p.name,
-            url: details(es, p).url,
-          })),
-        },
-      };
+        item: address(home),
+      },
+      { "@type": "ListItem", position: 2, name, item: url },
+    ],
+  };
+  const page = {
+    "@type": isHome ? "CollectionPage" : "WebPage",
+    "@id": url + "#webpage",
+    name: title,
+    inLanguage: lang,
+    url,
+    description,
+    isPartOf: site,
+    primaryImageOfPage: primary,
+    mainEntity: ref(url + "#main"),
+    ...(isHome ? { about: owner } : { breadcrumb: ref(crumbs["@id"]) }),
+  };
+  const offering = (i: number) => ({
+    "@type": "Service",
+    "@id": address(services[i]) + "#main",
+    name: serviceNames[i][l],
+    url: address(services[i]),
+    serviceType: serviceNames[i][l],
+    description: services[i].description[l],
+    provider: owner,
+    areaServed: "Worldwide",
+    image: origin + imagePath(services[i].picture),
+  });
+  const main = p
+    ? {
+        "@type": "CreativeWork",
+        name,
+        url,
+        description,
+        creator: owner,
+        image: plates(p).map(([id, en, sp]) => asset(id, es ? sp : en)),
+        about: p.categories.map((i) => ref(address(services[i]) + "#main")),
+      }
+    : service >= 0
+      ? offering(service)
+      : guide >= 0
+        ? {
+            "@type": "Article",
+            headline: name,
+            url,
+            description,
+            author: owner,
+            publisher: owner,
+            inLanguage: lang,
+            image: primary,
+            mainEntityOfPage: ref(page["@id"]),
+            about: ref(address(services[guide]) + "#main"),
+          }
+        : {
+            "@type": "ItemList",
+            name: es ? "Proyectos de diseño" : "Design projects",
+            numberOfItems: projects.length,
+            itemListElement: projects.map((project, i) => ({
+              "@type": "ListItem",
+              position: i + 1,
+              name: project.name,
+              url: origin + workPath(project.slug, es),
+            })),
+          };
+  const graph = [
+    website,
+    person,
+    page,
+    { "@id": url + "#main", ...main },
+    ...(isHome ? [] : [crumbs]),
+    ...(p ? p.categories : guide >= 0 ? [guide] : isHome ? [0, 1, 2] : []).map(
+      offering,
+    ),
+  ];
   return (
     <script
       type="application/ld+json"
       dangerouslySetInnerHTML={{
         __html: JSON.stringify({
           "@context": "https://schema.org",
-          ...item,
-          inLanguage: es ? "es" : "en",
-          url,
-          description,
+          "@graph": graph,
         }).replace(/</g, "\\u003c"),
       }}
     />

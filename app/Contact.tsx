@@ -9,6 +9,7 @@ const whatsapp = "https://wa.me/59177014779";
 import { categories, imagePath, projects } from "./projects";
 import { offers, Services } from "./Services";
 
+import { serviceNames, services, guides, guideNames } from "./directory";
 import { useBrief, ReferenceList } from "./Brief";
 
 export function Contact({
@@ -309,6 +310,36 @@ export function Contact({
           )}
         </div>
 
+        <div className="directory">
+          <div>
+            <h3>
+              {es ? "Diseño desde" : "Design from"}
+              <br />
+              <em>Santa Cruz, Bolivia</em>
+            </h3>
+            <p>
+              {es
+                ? "Proyectos locales e internacionales en español e inglés."
+                : "Local and international projects in English and Spanish."}
+            </p>
+          </div>
+          <div>
+            <h3>{es ? "Servicios" : "Services"}</h3>
+            {services.map((s, i) => (
+              <a key={s.picture} href={s.paths[es ? 1 : 0]}>
+                {serviceNames[i][es ? 1 : 0]}
+              </a>
+            ))}
+          </div>
+          <div>
+            <h3>{es ? "Guías" : "Guides"}</h3>
+            {guides.map((g, i) => (
+              <a key={g.picture} href={g.paths[es ? 1 : 0]}>
+                {guideNames[i][es ? 1 : 0]}
+              </a>
+            ))}
+          </div>
+        </div>
         <div className="footline">
           <span>© Dasyl Suman 2026</span>
           <div>

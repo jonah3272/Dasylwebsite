@@ -365,8 +365,70 @@ export function photoProps(name: string, sizes = "100vw") {
       ? {
           srcSet:
             "/work/" + name + "-960.webp 960w, " + src + " " + width + "w",
-          sizes: "(min-width:960px) 100vw, " + sizes,
+          sizes,
         }
       : {}),
   };
+}
+
+// Extra details are part of the accessible full-screen contact sheet without
+// duplicating the same images in the main project layout.
+const closeups: Record<string, Project["images"]> = {
+  amazu: [
+    [
+      "amazu-berry",
+      "Açaí berries behind the Amazu color palette",
+      "Bayas de açaí que inspiran la paleta de Amazu",
+    ],
+  ],
+  frutiva: [
+    [
+      "frutiva-hand",
+      "Frutiva’s clear cup filled with açaí and fresh fruit",
+      "Vaso transparente de Frutiva con açaí y fruta fresca",
+    ],
+  ],
+  epicurean: [
+    [
+      "epicurean-dark",
+      "Detail of the illustrated Epicurean Andes packaging",
+      "Detalle del envase ilustrado de Epicurean Andes",
+    ],
+  ],
+  tomate: [
+    [
+      "tomate-coffee",
+      "A guide to cafés with plant-based milk in Santa Cruz",
+      "Guía de cafeterías con leche vegetal en Santa Cruz",
+    ],
+    [
+      "tomate-bread",
+      "Sliced bread woven into the headline of a food post",
+      "Rebanadas de pan integradas al titular de una publicación",
+    ],
+    [
+      "tomate-story",
+      "A fruit juice story designed for mobile",
+      "Historia sobre jugos de fruta para celular",
+    ],
+  ],
+  colossus: [
+    [
+      "colossus-sport",
+      "Colossus can in a sports campaign",
+      "Lata de Colossus en la campaña deportiva",
+    ],
+    [
+      "colossus-drink",
+      "Drink photography for Colossus",
+      "Fotografía de bebida para Colossus",
+    ],
+  ],
+};
+export function plates(p: Project): Project["images"] {
+  return [
+    [p.cover || p.slug, ...p.alt],
+    ...p.images,
+    ...(closeups[p.slug] || []),
+  ];
 }

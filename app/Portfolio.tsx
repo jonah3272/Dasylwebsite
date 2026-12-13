@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import {
-  AlignJustify,
   ArrowDownRight,
   ArrowUpRight,
   ChevronLeft,
@@ -18,6 +17,7 @@ import {
   imagePath,
   photoProps,
   dimensions,
+  plates,
   type Project,
 } from "./projects";
 import { Playground } from "./Sculpture";
@@ -25,110 +25,17 @@ import { Poster } from "./Poster";
 import { Profile, DetailsSequence } from "./Studio";
 import { Reel, WorkTile } from "./Showcase";
 import { useBrief, SimilarProject, SaveProject } from "./Brief";
-import { useProjectFlight } from "./Flight";
+import { Header } from "./Header";
+import { services, serviceNames } from "./directory";
+import { Books } from "./Book";
 import { Duet } from "./Duet";
 import { Contact } from "./Contact";
 import { limit, ease, useScrollScene } from "./Motion";
 
 type Local = { es: boolean };
-function Header({ es, slug }: { es: boolean; slug?: string }) {
-  useProjectFlight();
-  const [open, toggle] = useState(false);
-  const root = es ? "/es" : "/";
-  const url = slug ? "/work/" + slug : "";
-  const links = [
-    ["work", es ? "Proyectos" : "Work"],
-    ["services", es ? "Servicios" : "Services"],
-    ["about", es ? "Sobre mí" : "About"],
-    ["playground", "Playground"],
-  ];
-  useEffect(() => {
-    document.documentElement.lang = es ? "es" : "en";
-    function escape(e: KeyboardEvent) {
-      if (e.key === "Escape") toggle(false);
-    }
-    document.addEventListener("keydown", escape);
-    return () => document.removeEventListener("keydown", escape);
-  }, [es]);
-  return (
-    <header id="top">
-      <a
-        className="logo"
-        aria-label={es ? "Dasyl Suman · Inicio" : "Dasyl Suman · Home"}
-        href={root}
-        onClick={() => toggle(false)}
-      >
-        DS
-      </a>
-      <nav
-        id="navigation"
-        aria-label={es ? "Principal" : "Main"}
-        className={open ? "open" : ""}
-      >
-        {links.map(([id, label]) => (
-          <a
-            key={id}
-            aria-label={label}
-            onClick={() => toggle(false)}
-            href={(slug ? root : "") + "#" + id}
-          >
-            <span className="roller">
-              <span data-label={label}>{label}</span>
-            </span>
-          </a>
-        ))}
-      </nav>
-      <div className="tools">
-        <div className="locale" aria-label={es ? "Idioma" : "Language"}>
-          <a
-            lang="en"
-            href={url || "/"}
-            aria-current={!es ? "page" : undefined}
-            aria-label="English"
-          >
-            EN
-          </a>
-          <span>/</span>
-          <a
-            lang="es"
-            href={"/es" + url}
-            aria-current={es ? "page" : undefined}
-            aria-label="Español"
-          >
-            ES
-          </a>
-        </div>
-        <a
-          className="pill"
-          href={slug ? "#contact" : "#services"}
-          onClick={() => toggle(false)}
-        >
-          {slug
-            ? es
-              ? "Hablemos"
-              : "Let’s talk"
-            : es
-              ? "Crear proyecto"
-              : "Start a project"}
-        </a>
-        <button
-          className="menu-toggle"
-          aria-expanded={open}
-          aria-controls="navigation"
-          aria-label={open ? (es ? "Cerrar" : "Close") : es ? "Menú" : "Menu"}
-          onClick={() => toggle(!open)}
-        >
-          {open ? <X /> : <AlignJustify />}
-        </button>
-      </div>
-    </header>
-  );
-}
-
 function Hero({ es }: Local) {
   return (
     <div className="intro">
-      <Header es={es} />
       <Poster es={es} />
     </div>
   );
@@ -244,10 +151,12 @@ function Work({ es }: Local) {
 
 export function Home({ es }: Local) {
   return (
-    <main lang={es ? "es" : "en"}>
+    <main id="top" lang={es ? "es" : "en"}>
+      <Header es={es} />
       <Hero es={es} />
       <Work es={es} />
       <Profile es={es} />
+      <Books es={es} />
       <Playground es={es} />
       <Contact es={es} builder />
     </main>
@@ -351,6 +260,7 @@ function Print({
         {...photoProps(src, cover ? "96vw" : "(max-width:620px) 96vw, 65vw")}
         alt={alt}
         loading={cover ? "eager" : "lazy"}
+        fetchPriority={cover ? "high" : "auto"}
       />
       <ZoomIn size={22} aria-hidden="true" />
     </button>
@@ -359,10 +269,11 @@ function Print({
 
 function Artwork({ project: p, es }: { project: Project; es: boolean }) {
   const l = es ? 1 : 0;
-  const images: [string, string, string][] = [
-    [p.cover || p.slug, ...p.alt],
-    ...p.images,
-  ];
+  const images = plates(p);
+  function inspect(index: number) {
+    setActive(index);
+    viewer.current?.showModal();
+  }
   const [active, setActive] = useState(0);
   const viewer = useRef<HTMLDialogElement>(null);
   const touch = useRef(0);
@@ -377,10 +288,7 @@ function Artwork({ project: p, es }: { project: Project; es: boolean }) {
         label={(es ? "Ampliar " : "Enlarge ") + source[1 + l]}
         alt={source[l + 1]}
         cover={i === 0}
-        open={() => {
-          setActive(i);
-          viewer.current?.showModal();
-        }}
+        open={() => inspect(i)}
       />
     );
   }
@@ -396,7 +304,12 @@ function Artwork({ project: p, es }: { project: Project; es: boolean }) {
           </div>
           <div>
             <span>{es ? "Trabajo" : "Scope"}</span>
-            {p.categories.map((c) => categories[c][l]).join(" · ")}
+            {p.categories.map((c, i) => (
+              <span className="case-skill" key={c}>
+                {i > 0 && " · "}
+                <a href={services[c].paths[l]}>{serviceNames[c][l]}</a>
+              </span>
+            ))}
           </div>
           <div>
             <span>
@@ -439,7 +352,7 @@ function Artwork({ project: p, es }: { project: Project; es: boolean }) {
           <p>{p.approach[l]}</p>
         </div>
       </div>
-      <DetailsSequence project={p} es={es} />
+      <DetailsSequence project={p} es={es} open={inspect} />
       <Palette colors={p.palette} es={es} />
       {p.images.length > 0 && (
         <div className={"case-images case-" + p.slug}>
@@ -447,6 +360,7 @@ function Artwork({ project: p, es }: { project: Project; es: boolean }) {
         </div>
       )}
       <dialog
+        className="full-art"
         ref={viewer}
         aria-label={p.name}
         onKeyDown={(e) => {
@@ -478,6 +392,9 @@ function Artwork({ project: p, es }: { project: Project; es: boolean }) {
             if (Math.abs(dx) > 60) advance(dx < 0 ? 1 : -1);
           }}
         />
+        <p className="image-notes" aria-live="polite">
+          {images[active][1 + l]}
+        </p>
         {images.length > 1 && (
           <div className="viewer-nav">
             <button
@@ -518,7 +435,7 @@ export function CaseStudy({ es, index }: { es: boolean; index: number }) {
   });
   const prefix = es ? "/es" : "";
   return (
-    <main lang={es ? "es" : "en"}>
+    <main id="top" lang={es ? "es" : "en"}>
       <div
         className="case-progress"
         aria-hidden="true"
@@ -529,6 +446,13 @@ export function CaseStudy({ es, index }: { es: boolean; index: number }) {
       />
       <Header es={es} slug={p.slug} />
       <article className="case">
+        <div className="crumb">
+          <a href={prefix || "/"}>Dasyl Suman</a>
+          <span>/</span>
+          <a href={(prefix || "/") + "#archive"}>{es ? "Proyectos" : "Work"}</a>
+          <span>/</span>
+          {p.name}
+        </div>
         <div className="case-title">
           <h1>{p.name}</h1>
           <div className="case-actions">

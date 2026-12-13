@@ -1,7 +1,13 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { useScrollScene, limit } from "./Motion";
-import { imagePath, photoProps, projects, type Project } from "./projects";
+import {
+  imagePath,
+  photoProps,
+  projects,
+  plates,
+  type Project,
+} from "./projects";
 
 const process = [
   {
@@ -256,13 +262,16 @@ const frames: Record<string, string[]> = {
 export function DetailsSequence({
   project: p,
   es,
+  open,
 }: {
+  open: (index: number) => void;
   project: Project;
   es: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const shots = frames[p.slug] || [p.slug, p.cover || p.slug, p.slug];
   const closeups = !frames[p.slug];
+  const roll = plates(p);
   useScrollScene(ref, (node, b, h, reduce) => {
     const phase = reduce ? 0.5 : limit((h - b.top) / (h + b.height));
     node.style.setProperty("--traverse", String(phase));
@@ -277,18 +286,29 @@ export function DetailsSequence({
         className={"moving-details " + (closeups ? "magnified" : "")}
         style={{ width: shots.length === 5 ? "152%" : "120%" }}
       >
-        {shots.map((src, i) => (
-          <div key={i} className="detail-piece">
-            <img
-              alt=""
-              loading="lazy"
-              {...photoProps(src, "(max-width:620px) 78vw, 39vw")}
-              style={{
-                objectPosition: (closeups ? [14, 50, 86][i] : 50) + "% center",
-              }}
-            />
-          </div>
-        ))}
+        {shots.map((src, i) => {
+          const pos = roll.findIndex(([id]) => id === src);
+          const label = roll[Math.max(0, pos)][es ? 2 : 1];
+          return (
+            <button
+              key={i}
+              type="button"
+              className="detail-piece"
+              aria-label={(es ? "Ampliar " : "Enlarge ") + label}
+              onClick={() => open(Math.max(0, pos))}
+            >
+              <img
+                alt={closeups ? "" : label}
+                loading="lazy"
+                {...photoProps(src, "(max-width:620px) 78vw, 39vw")}
+                style={{
+                  objectPosition:
+                    (closeups ? [14, 50, 86][i] : 50) + "% center",
+                }}
+              />
+            </button>
+          );
+        })}
       </div>
       <span className="sr-only">
         {es ? "Detalles de " : "Details of "}

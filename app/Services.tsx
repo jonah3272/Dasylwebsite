@@ -1,5 +1,6 @@
 "use client";
 import { useRef, useState } from "react";
+import { services, serviceNames } from "./directory";
 import { MixScope, MixPrint } from "./Mix";
 import { Plus, Check, X } from "lucide-react";
 import { imagePath, photoProps, categories } from "./projects";
@@ -378,6 +379,16 @@ export function Services({ es, selected, change }: BriefProps) {
               )}
             </button>
             <span>{offer.time[l]}</span>
+            <a
+              className="service-read"
+              href={services[index].paths[l]}
+              aria-label={
+                (es ? "Ver el servicio de " : "Explore ") +
+                serviceNames[index][l]
+              }
+            >
+              {es ? "Ver detalles" : "Full service details"}
+            </a>
           </div>
         </div>
       </div>

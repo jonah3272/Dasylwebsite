@@ -1,5 +1,7 @@
 "use client";
 import { useRef } from "react";
+import { services } from "./directory";
+import { categories, photoProps } from "./projects";
 import { Sculpture } from "./Sculpture";
 import { limit, useScrollScene } from "./Motion";
 import { ArrowDown } from "lucide-react";
@@ -41,6 +43,23 @@ export function Poster({ es }: { es: boolean }) {
           {es ? "Proyectos seleccionados" : "Selected work"}
           <ArrowDown size={20} strokeWidth={1.7} />
         </a>
+        <div className="quick-services">
+          {services.map((s, i) => (
+            <a href={s.paths[es ? 1 : 0]} key={s.picture}>
+              <i>
+                <img
+                  {...photoProps(
+                    ["hera-cards", "epicurean-tote", "tomate-coffee"][i],
+                    "44px",
+                  )}
+                  alt=""
+                  loading="lazy"
+                />
+              </i>
+              {categories[i][es ? 1 : 0]}
+            </a>
+          ))}
+        </div>
         <span>
           {es
             ? "Desde Bolivia para el mundo"

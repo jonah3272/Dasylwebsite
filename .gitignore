@@ -43,3 +43,6 @@ yarn-error.log*
 
 # OS metadata
 .DS_Store
+
+# Social images are generated from the original portfolio at build time.
+/public/cards/

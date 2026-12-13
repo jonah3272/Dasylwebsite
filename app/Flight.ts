@@ -59,8 +59,10 @@ export function useProjectFlight() {
             '[data-project="' + link.dataset.project + '"] .duet-visual',
           ) ||
         link
-          .closest(".stage,.installation")
-          ?.querySelector<HTMLElement>(".current .primary,.chosen") ||
+          .closest(".stage,.installation,.rack")
+          ?.querySelector<HTMLElement>(
+            ".current .primary,.chosen,.print-scene[data-current=true] .plate",
+          ) ||
         link;
       const r = source.getBoundingClientRect();
       if (r.width < 1 || r.height < 1) return;
