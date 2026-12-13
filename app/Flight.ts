@@ -56,7 +56,7 @@ export function useProjectFlight() {
         link
           .closest(".duet")
           ?.querySelector<HTMLElement>(
-            '[data-project="' + link.dataset.project + '"] .duet-visual',
+            '[data-panel="' + link.dataset.project + '"] .duet-visual',
           ) ||
         link
           .closest(".stage,.installation,.rack")

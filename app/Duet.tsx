@@ -1,52 +1,71 @@
 "use client";
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, type MouseEvent } from "react";
 import { ArrowUpRight, ZoomIn, ZoomOut } from "lucide-react";
-import { projects, photoProps } from "./projects";
-import { useScrollScene, ease } from "./Motion";
+import { projects, photoProps, plates } from "./projects";
+import { useScrollScene } from "./Motion";
+import { study, workPath } from "./directory";
+import { Header } from "./Header";
+import { Contact } from "./Contact";
+import { SaveProject } from "./Brief";
 
-const frames = [
+const chapters = [
   {
+    id: "identity",
     title: ["Identity", "Identidad"],
     shots: ["amazu-plum", "frutiva"],
-    focus: ["50% 40%", "48% 48%"],
-    captions: [
+    copy: [
       [
-        "I paired soft serifs with a sprig of açaí. The line beneath the name tells buyers where the fruit comes from.",
-        "Una ramita de açaí corona las letras con serifas suaves. Debajo del nombre, destaqué el origen boliviano.",
+        "I drew a sprig of açaí above the soft serifs. The line below the name tells buyers where the fruit comes from.",
+        "Una ramita de açaí corona las letras de serifas suaves. Debajo del nombre destaqué el origen boliviano.",
       ],
       [
-        "I drew a name you can read from across the street. Three pink berries dot the i.",
-        "Dibujé letras que se leen desde la otra vereda. Tres frutos rosados forman el punto de la i.",
+        "The short, stacked name reads from across the street. Three pink berries take the place of the dot above the i.",
+        "El nombre en dos líneas se lee desde la otra vereda. Tres frutos rosados forman el punto de la i.",
       ],
     ],
   },
   {
+    id: "color",
+    title: ["Color", "Color"],
+    shots: ["amazu-berry", "frutiva-texture"],
+    copy: [
+      [
+        "I took the plum and deep green from the skin of the fruit and its leaves. Gold catches the fine lines of the drawings.",
+        "El ciruela y el verde profundo vienen de la cáscara y las hojas. El dorado resalta las líneas finas de las ilustraciones.",
+      ],
+      [
+        "I chose violet for the fruit, then paired it with lime, pink and orange, the colors of the toppings at the counter.",
+        "Elegí el violeta del açaí y lo combiné con los tonos de las frutas que lo acompañan en el mostrador.",
+      ],
+    ],
+  },
+  {
+    id: "cups",
     title: ["Cups", "Vasos"],
     shots: ["amazu-cup", "frutiva-hand"],
-    focus: ["50% 52%", "50% 63%"],
-    captions: [
+    copy: [
       [
-        "Fine gold leaves wrap around a plum cup. As you turn it, the illustration unfolds.",
-        "Sobre el fondo ciruela, las hojas doradas se descubren al girar el vaso.",
+        "The cup is a canvas for the botanical drawing. As you turn it, gold leaves unfold against the plum background.",
+        "Al girar el vaso, las hojas doradas se van descubriendo sobre el fondo ciruela.",
       ],
       [
-        "The clear cup lets the fruit supply the color. I stacked the white lettering to keep it legible on the narrow base.",
-        "Dejé que el açaí pusiera el color. Apilé las letras blancas para que se lean incluso donde el vaso se angosta.",
+        "I left the cup clear so the fruit supplies the color. White letters stay legible against the dark açaí.",
+        "Dejé que la fruta pusiera el color. El logo blanco se lee sobre el açaí a través del vaso transparente.",
       ],
     ],
   },
   {
+    id: "bags",
     title: ["Bags", "Bolsas"],
     shots: ["amazu-bag", "frutiva-bag"],
-    focus: ["57% 64%", "50% 61%"],
-    captions: [
+    copy: [
       [
-        "I carried the leaf drawing from the cup to the olive bag. It appears again as a print on the tissue inside.",
-        "Llevé las hojas del vaso a la bolsa verde oliva y las repetí en el papel de seda del interior.",
+        "The leaves from the cup return on the olive bag. Open it and the pattern continues on the tissue inside.",
+        "Llevé las hojas del vaso a la bolsa verde oliva. Al abrirla, el dibujo continúa en el papel de seda.",
       ],
       [
-        "The name spans the front in purple. The three berries from the logo reappear at the bottom, large enough to spot in a crowd.",
-        "El nombre ocupa el frente en morado. En la esquina, amplié los tres frutos del logo para reconocer la bolsa a distancia.",
+        "I enlarged the three berries from the logo and placed them in one corner so you can spot the bag in a crowd.",
+        "Amplié los tres frutos del logo y los llevé a una esquina para que se reconozca la bolsa a distancia.",
       ],
     ],
   },
@@ -54,180 +73,290 @@ const frames = [
 const brands = ["amazu", "frutiva"].map((slug) =>
   projects.find((p) => p.slug === slug)!,
 );
-
+const timing = 9600;
 export function Duet({ es }: { es: boolean }) {
   const l = es ? 1 : 0;
-  const wrap = useRef<HTMLElement>(null);
   const [at, show] = useState(0);
-  const [auto, run] = useState(false);
-  const [manual, takeOver] = useState(false);
-  const [close, zoom] = useState(false);
-  const scene = frames[at];
+  const [zoomed, zoom] = useState(false);
+  const [selected, select] = useState(false);
+  const [ink, tint] = useState(0);
+  const [visible, run] = useState(false);
+  const wrap = useRef<HTMLElement>(null);
+  const sweep = useRef<{ x: number; y: number } | null>(null);
+  const chapter = chapters[at],
+    color = chapter.id === "color";
+  const autoplay = visible && !selected;
   useScrollScene(
     wrap,
-    (el, r, h, quiet) => {
-      const visible = r.top < h * 0.76 && r.bottom > h * 0.22;
-      el.style.setProperty(
-        "--arrive",
-        quiet
-          ? "0"
-          : String(1 - ease((h - r.top) / (Math.min(h, r.height) * 0.48))),
-      );
-      run(visible && !quiet && !document.hidden);
-      if (r.bottom < 0 || r.top > h) {
-        takeOver(false);
-        zoom(false);
-      }
-    },
+    (_, r, h, quiet) =>
+      run(
+        !quiet && !document.hidden && r.top < h * 0.77 && r.bottom > h * 0.35,
+      ),
     "measure",
   );
   useEffect(() => {
-    if (!auto || manual) return;
-    const next = window.setTimeout(
-      () => show((i) => (i + 1) % frames.length),
-      7800,
-    );
-    return () => clearTimeout(next);
-  }, [at, auto, manual]);
-  const zoomLabel = close
-    ? es
-      ? "Vista general"
-      : "Full view"
-    : es
-      ? "Ver detalles"
-      : "See details";
-  function inspect() {
-    takeOver(true);
-    zoom(!close);
+    function restore() {
+      const id = location.hash.slice(1);
+      const found = chapters.findIndex((c) => c.id === id);
+      if (found !== -1) {
+        show(found);
+        select(true);
+        zoom(false);
+      }
+    }
+    restore();
+    window.addEventListener("hashchange", restore);
+    return () => window.removeEventListener("hashchange", restore);
+  }, []);
+  useEffect(() => {
+    if (!autoplay) return;
+    const timer = window.setTimeout(() => {
+      show((at + 1) % chapters.length);
+      tint(0);
+    }, timing);
+    const colors = color
+      ? window.setInterval(() => tint((c) => (c + 1) % 6), timing / 6)
+      : undefined;
+    return () => {
+      window.clearTimeout(timer);
+      window.clearInterval(colors);
+    };
+  }, [autoplay, at, color]);
+  function take(i: number) {
+    const n = (i + chapters.length) % chapters.length;
+    select(true);
+    show(n);
+    if (n !== at) {
+      zoom(false);
+      tint(0);
+    }
+    history.replaceState(history.state, "", "#" + chapters[n].id);
   }
+  function inspect(e: MouseEvent) {
+    // A horizontal swipe already changed chapters.
+    if (e.detail && sweep.current) return;
+    take(at);
+    if (color) {
+      const swatch = (e.target as HTMLElement).closest<HTMLElement>(
+        "[data-ink]",
+      );
+      tint(
+        swatch
+          ? Number(swatch.dataset.ink)
+          : (ink + 1) % brands[0].palette.length,
+      );
+    } else zoom(!zoomed);
+  }
+  const label = color
+    ? es
+      ? "Siguiente color"
+      : "Next color"
+    : zoomed
+      ? es
+        ? "Vista general"
+        : "Full view"
+      : es
+        ? "Ver detalles"
+        : "See details";
+  const suffix = selected ? "#" + chapter.id : "";
   return (
-    <section
-      id="origins"
-      aria-labelledby="origins-title"
-      ref={wrap}
-      className="duet"
-      data-auto={auto && !manual}
-      data-frame={at}
-      data-detail={close}
-      onKeyDown={(e) => {
-        if (e.key === "Escape") zoom(false);
-      }}
-    >
-      <div className="duet-heading">
-        <div>
-          <h2 id="origins-title">
+    <main id="top" lang={es ? "es" : "en"}>
+      <Header
+        es={es}
+        paths={[study.paths[0] + suffix, study.paths[1] + suffix]}
+      />
+      <article
+        className="duet"
+        ref={wrap}
+        data-chapter={chapter.id}
+        data-auto={autoplay}
+        data-zoom={zoomed}
+        onKeyDown={(e) => {
+          if (e.key === "Escape") zoom(false);
+          if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+          e.preventDefault();
+          const n =
+            (at + (e.key === "ArrowRight" ? 1 : -1) + chapters.length) %
+            chapters.length;
+          take(n);
+          if ((e.target as Element).closest(".duet-chapters"))
+            wrap.current
+              ?.querySelectorAll<HTMLButtonElement>(".duet-chapters button")
+              [n].focus({ preventScroll: true });
+        }}
+      >
+        <div className="crumb">
+          <a href={es ? "/es" : "/"}>Dasyl Suman</a>
+          <span>/</span>
+          <a href={(es ? "/es" : "/") + "#archive"}>
+            {es ? "Proyectos" : "Work"}
+          </a>
+          <span>/</span>
+          Amazu &amp; Frutiva
+        </div>
+        <div className="duet-heading">
+          <h1>
             {es ? "Una fruta." : "One fruit."}{" "}
             <em>{es ? "Dos marcas." : "Two brands."}</em>
-          </h2>
+          </h1>
           <p>
             {es
-              ? "Diseñé dos identidades para el açaí boliviano. Amazu se dirige al mercado internacional y Frutiva, al público local."
-              : "The same Bolivian açaí needed two identities. I designed Amazu for export and Frutiva for local shops."}
+              ? "Diseñé dos identidades para el açaí boliviano. Amazu se dirige al mercado internacional y Frutiva, a las tiendas locales."
+              : "Two identities for the same Bolivian açaí. I designed Amazu for export and Frutiva for local shops."}
           </p>
         </div>
+        <div className="duet-tools">
+          <div
+            className="duet-chapters"
+            role="group"
+            aria-label={es ? "Comparar diseños" : "Compare designs"}
+          >
+            {chapters.map((item, i) => (
+              <button
+                key={item.id}
+                type="button"
+                aria-pressed={at === i}
+                onClick={() => take(i)}
+              >
+                <small aria-hidden="true">0{i + 1}</small>
+                {item.title[l]}
+                <i key={String(autoplay)} />
+              </button>
+            ))}
+          </div>
+          <button
+            className="duet-zoom"
+            onClick={(e) => {
+              sweep.current = null;
+              inspect(e);
+            }}
+          >
+            {color ? (
+              <span
+                style={{
+                  background:
+                    "linear-gradient(90deg," +
+                    brands[0].palette[ink] +
+                    " 50%," +
+                    brands[1].palette[ink] +
+                    " 50%)",
+                }}
+              />
+            ) : zoomed ? (
+              <ZoomOut size={18} />
+            ) : (
+              <ZoomIn size={18} />
+            )}
+            {label}
+          </button>
+        </div>
         <div
-          className="steps"
-          role="group"
-          aria-label={es ? "Comparar diseños" : "Compare designs"}
+          className="duet-stage"
+          onTouchStart={(e) => {
+            const t = e.touches[0];
+            sweep.current =
+              e.touches.length === 1 ? { x: t.clientX, y: t.clientY } : null;
+          }}
+          onTouchCancel={() => (sweep.current = null)}
+          onTouchEnd={(e) => {
+            const p = sweep.current;
+            if (!p) return;
+            const dx = e.changedTouches[0].clientX - p.x,
+              dy = e.changedTouches[0].clientY - p.y;
+            if (Math.abs(dx) > 36 && Math.abs(dx) > 1.5 * Math.abs(dy))
+              take(at + (dx < 0 ? 1 : -1));
+            else sweep.current = null;
+          }}
+          onPointerDown={(e) => {
+            if (e.pointerType !== "touch") sweep.current = null;
+          }}
         >
-          {frames.map((f, i) => (
+          {brands.map((p, i) => (
             <button
               type="button"
-              key={i}
-              aria-pressed={at === i}
-              onClick={() => {
-                takeOver(true);
-                show(i);
-              }}
+              key={p.slug}
+              className="duet-panel"
+              data-panel={p.slug}
+              aria-label={
+                p.name +
+                " · " +
+                label +
+                (es ? " en ambas marcas" : " for both brands")
+              }
+              aria-pressed={color ? undefined : zoomed}
+              onClick={inspect}
             >
-              {f.title[l]}
-              <i key={at + "-" + auto} />
+              <span className="duet-visual">
+                {chapters.map((c, j) => {
+                  const photo = c.shots[i];
+                  const alt =
+                    plates(p).find((image) => image[0] === photo)?.[l + 1] ??
+                    (es
+                      ? "Textura de la pulpa del açaí"
+                      : "Detail of puréed açaí");
+                  return (
+                    <span
+                      key={c.id}
+                      aria-hidden={at !== j}
+                      className={
+                        "pair-frame pair-" + c.id + (at === j ? " current" : "")
+                      }
+                    >
+                      {j > 1 && (
+                        <img
+                          className="duet-ground"
+                          {...photoProps(chapters[1].shots[i])}
+                          alt=""
+                          fetchPriority="low"
+                        />
+                      )}
+                      <img
+                        className="duet-object"
+                        {...photoProps(photo, "(max-width:620px) 91vw, 55vw")}
+                        alt={alt}
+                        fetchPriority={j === 0 ? "high" : "low"}
+                      />
+                      {j === 1 && (
+                        <span className="color-proof">
+                          <i style={{ backgroundColor: p.palette[ink] }} />
+                          <strong>{p.palette[ink]}</strong>
+                        </span>
+                      )}
+                    </span>
+                  );
+                })}
+              </span>
+              <span className="duet-strip">
+                {p.palette.map((hex, j) => (
+                  <i
+                    key={hex}
+                    data-ink={j}
+                    style={{ backgroundColor: hex }}
+                    data-current={color && ink === j}
+                  />
+                ))}
+              </span>
             </button>
           ))}
         </div>
-      </div>
-      <div className="duet-stage">
-        {brands.map((p, i) => (
-          <button
-            type="button"
-            className="duet-panel"
-            key={p.slug}
-            onClick={inspect}
-            aria-pressed={close}
-            aria-label={
-              p.name +
-              " · " +
-              zoomLabel +
-              (es
-                ? close
-                  ? " de ambas marcas"
-                  : " en ambas marcas"
-                : " for both brands")
-            }
-          >
-            <span className="duet-visual">
-              {frames.map((frame, j) => (
-                <span
-                  key={j}
-                  className={
-                    "exposure shot-" + j + (at === j ? " visible" : "")
-                  }
-                >
-                  {j > 0 && (
-                    <img
-                      className="backplate"
-                      {...photoProps(i ? "frutiva-texture" : "amazu-berry")}
-                      alt=""
-                      loading="lazy"
-                    />
-                  )}
-                  <img
-                    className="duet-object"
-                    {...photoProps(
-                      frame.shots[i],
-                      "(max-width:620px) 97vw,55vw",
-                    )}
-                    style={{ transformOrigin: frame.focus[i] }}
-                    alt={
-                      at === j
-                        ? p.images.find(
-                            (photo) => photo[0] === frame.shots[i],
-                          )?.[l + 1] || p.alt[l]
-                        : ""
-                    }
-                    loading="lazy"
-                  />
-                </span>
-              ))}
-            </span>
-            <span className="strip-colors">
-              {p.palette.map((color) => (
-                <i key={color} style={{ background: color }} />
-              ))}
-            </span>
-            {i === 1 && (
-              <span className="detail-hint">
-                {close ? <ZoomOut size={17} /> : <ZoomIn size={17} />}{" "}
-                {zoomLabel}
-              </span>
-            )}
-          </button>
-        ))}
-      </div>
-      <div className="duet-captions">
-        {brands.map((p, i) => (
-          <div key={p.slug}>
-            <a
-              data-project={p.slug}
-              href={(es ? "/es" : "") + "/work/" + p.slug}
-            >
-              {p.name}
-              <ArrowUpRight size={20} strokeWidth={1.65} />
-            </a>
-            <p key={at}>{scene.captions[i][l]}</p>
-          </div>
-        ))}
-      </div>
-    </section>
+        <div className="duet-captions" aria-live={autoplay ? "off" : "polite"}>
+          {brands.map((p, i) => (
+            <section key={p.slug}>
+              <div className="duet-byline">
+                <h2>
+                  <a data-project={p.slug} href={workPath(p.slug, es)}>
+                    {p.name}
+                    <ArrowUpRight aria-hidden="true" strokeWidth={1.65} />
+                  </a>
+                </h2>
+                <SaveProject p={p} es={es} />
+              </div>
+              <p key={at}>{chapter.copy[i][l]}</p>
+            </section>
+          ))}
+        </div>
+      </article>
+      <Contact es={es} />
+    </main>
   );
 }

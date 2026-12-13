@@ -1,0 +1,522 @@
+/* The two case studies are the only entrances to the comparison. */
+.pair-link {
+  gap: 0.36em;
+  text-wrap: balance;
+}
+.pair-invite,
+.pair-prompt {
+  display: flex;
+  align-items: center;
+}
+.pair-invite {
+  margin-top: clamp(2.75rem, 6vw, 8rem);
+  gap: clamp(1rem, 4vw, 6rem);
+  border-block: var(--rule);
+  padding: clamp(1.4rem, 2.5vw, 4rem) 0;
+}
+.pair-print {
+  display: flex;
+  align-items: center;
+  width: 27%;
+  flex-shrink: 0;
+  padding: 0 1%;
+}
+.pair-print img {
+  width: 55%;
+  aspect-ratio: 1.35;
+  height: auto;
+  object-fit: cover;
+  rotate: -6deg;
+  transition: transform 0.7s var(--spring);
+  box-shadow: 0 0.45vw 0.78vw #19091e21;
+}
+.pair-print img + img {
+  rotate: 6deg;
+  margin-left: -10%;
+}
+.pair-invite:is(:hover, :focus-visible) img:first-child {
+  transform: translateX(-5%) rotate(-6deg);
+}
+.pair-invite:is(:hover, :focus-visible) img + img {
+  transform: translateX(5%) rotate(6deg);
+}
+.pair-prompt {
+  display: block;
+  font: 535 clamp(2rem, 4.5vw, 8.2rem)/1 var(--display);
+  letter-spacing: -0.049em;
+}
+.pair-prompt small {
+  display: block;
+  font: 500 clamp(0.93rem, 1.2vw, 2rem)/1.2 Body;
+  letter-spacing: -0.018em;
+  margin-bottom: 0.65em;
+}
+.pair-invite > svg {
+  width: clamp(2rem, 4.5vw, 6rem);
+  height: auto;
+  flex-shrink: 0;
+  margin-left: auto;
+  transition: transform 0.5s var(--spring);
+}
+.pair-invite:hover > svg,
+.duet-byline a:hover svg {
+  transform: translate(7%, -7%);
+}
+.duet {
+  --space: clamp(8px, 1vw, 24px);
+  margin: 0 var(--edge);
+  border-bottom: var(--rule);
+  padding-bottom: clamp(2rem, 4vw, 6rem);
+}
+.duet .crumb {
+  margin-block: clamp(1rem, 1.5vw, 2.8rem) clamp(1.2rem, 2.05vw, 3rem);
+}
+.duet-heading,
+.duet-tools,
+.duet-byline,
+.duet-chapters,
+.duet-byline a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.duet-heading h1 {
+  font-size: clamp(2.8rem, 6.1vw, 11rem);
+  line-height: 0.99;
+  font-weight: 535;
+  letter-spacing: -0.053em;
+  animation: lift-copy 0.8s var(--spring);
+}
+.pair-prompt em,
+.duet-heading em {
+  font-family: Editorial, Georgia, serif;
+  letter-spacing: -0.058em;
+  font-weight: 400;
+}
+.duet-heading p,
+.duet-captions p {
+  font-size: clamp(1rem, 1.28vw, 2.08rem);
+  line-height: 1.35;
+  color: #40413a;
+  letter-spacing: -0.021em;
+  text-wrap: pretty;
+}
+.duet-heading p {
+  width: 31.5%;
+  max-width: 43ch;
+}
+.duet-tools {
+  margin-block: clamp(0.85rem, 1.65vw, 3.25rem) clamp(0.68rem, 1.18vw, 2.5rem);
+  font-size: clamp(1rem, 1.22vw, 2rem);
+  font-weight: 520;
+  letter-spacing: -0.023em;
+}
+.duet-chapters {
+  gap: clamp(1.4rem, 2.6vw, 4.2rem);
+}
+.duet-chapters button {
+  color: #62615d;
+  min-height: 44px;
+  padding: 0.45em 0 0.65em;
+  gap: 0.54em;
+  position: relative;
+}
+.duet-chapters button small {
+  font-size: 0.68em;
+  font-variant-numeric: tabular-nums;
+  align-self: flex-start;
+  margin-top: 0.22em;
+}
+.duet-chapters button:is(:hover, [aria-pressed="true"]) {
+  color: var(--ink);
+}
+.duet-chapters button i,
+.duet-chapters button::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  background: #1a19182e;
+  height: 2px;
+  transform-origin: left;
+}
+.duet-chapters button i {
+  display: none;
+  background: var(--ink);
+}
+.duet-chapters [aria-pressed="true"] i {
+  display: block;
+}
+.duet[data-auto="true"] .duet-chapters [aria-pressed="true"] i {
+  animation: duet-time 9.6s linear both;
+}
+@keyframes duet-time {
+  from {
+    transform: scaleX(0);
+  }
+}
+.duet-zoom {
+  min-height: 44px;
+  gap: 0.46em;
+  letter-spacing: -0.02em;
+}
+.duet-zoom span {
+  width: 1em;
+  height: 1em;
+  border-radius: 50%;
+}
+.duet-stage,
+.duet-captions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space);
+}
+.duet-stage {
+  touch-action: pan-y pinch-zoom;
+}
+.duet-panel {
+  height: clamp(280px, min(30.5vw, 49svh), 55vw);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: clamp(6px, 0.65vw, 16px);
+  background: #341126;
+  cursor: zoom-in;
+  user-select: none;
+  touch-action: pan-y pinch-zoom;
+  --sign: 1;
+}
+.duet-panel:focus-visible {
+  outline-offset: -5px;
+}
+.duet-panel + .duet-panel {
+  background: #420459;
+  --sign: -1;
+}
+.duet[data-zoom="true"] .duet-panel {
+  cursor: zoom-out;
+}
+.duet[data-chapter="color"] .duet-panel {
+  cursor: pointer;
+}
+.duet-visual,
+.pair-frame,
+.duet-object,
+.duet-ground {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+.pair-frame {
+  opacity: 0;
+  isolation: isolate;
+  transition: opacity 0.62s;
+}
+.pair-frame.current {
+  opacity: 1;
+  z-index: 1;
+  animation: turn-sheet 0.88s var(--spring) both;
+}
+.duet-panel + .duet-panel .pair-frame.current {
+  animation-name: turn-again;
+}
+@keyframes turn-sheet {
+  from {
+    clip-path: inset(0 0 100%);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes turn-again {
+  from {
+    clip-path: inset(100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+.duet-object,
+.duet-ground {
+  translate: 0 calc(var(--sign) * 12%);
+  transform: scale(1.18);
+  transition:
+    scale 0.8s var(--spring),
+    translate 1.3s var(--spring),
+    transform 1.6s var(--spring);
+}
+.pair-frame.current :is(.duet-object, .duet-ground) {
+  translate: none;
+  transform: none;
+}
+.duet-ground {
+  z-index: -1;
+  opacity: 0.67;
+  filter: saturate(0.85);
+}
+.pair-frame:is(.pair-cups, .pair-bags) .duet-object {
+  inset: auto;
+  width: auto;
+  max-height: 94%;
+  height: 95%;
+  max-width: 96%;
+  object-fit: contain;
+  box-shadow: 0 1.6vw 4vw #1603136e;
+  transform-origin: 50% 60%;
+}
+.duet[data-zoom="true"] .pair-identity .duet-object {
+  scale: 1.58;
+}
+.duet[data-zoom="true"] .pair-cups .duet-object {
+  scale: 1.76;
+}
+.duet[data-zoom="true"] .pair-bags .duet-object {
+  scale: 1.52;
+}
+.duet-strip {
+  display: flex;
+  position: absolute;
+  inset: auto 0 0;
+  height: clamp(6px, 0.61vw, 12px);
+  z-index: 2;
+  transition: height 0.64s var(--spring);
+}
+.duet-strip i {
+  flex: 1;
+  transition: flex 0.53s var(--spring);
+}
+.duet[data-chapter="color"] .duet-strip {
+  height: 9%;
+}
+.duet-strip i[data-current="true"] {
+  flex: 2.6;
+}
+.color-proof {
+  position: relative;
+  height: 70%;
+  aspect-ratio: 0.8;
+  max-width: 74%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background: var(--paper);
+  padding: 1.2%;
+  box-shadow: 0 1vw 3vw #1f02095c;
+  rotate: calc(var(--sign) * -7deg);
+  translate: 0 100%;
+  transition: translate 0.94s var(--spring);
+}
+.current .color-proof {
+  translate: 0 -6%;
+}
+.color-proof i {
+  flex: 1;
+  transition: background-color 0.48s;
+}
+.color-proof strong {
+  font-size: clamp(0.84rem, 1.68vw, 3rem);
+  font-weight: 600;
+  text-align: left;
+  letter-spacing: -0.038em;
+  padding: 0.4em 0.12em 0.1em;
+}
+.duet-captions section {
+  padding-top: clamp(1rem, 1.4vw, 2.5rem);
+  padding-right: 3%;
+}
+.duet-captions h2 {
+  font-size: clamp(1.55rem, 2.8vw, 5.4rem);
+  font-weight: 540;
+}
+.duet-byline a {
+  gap: 0.2em;
+}
+.duet-byline a svg {
+  width: 0.78em;
+  height: auto;
+  transition: transform 0.46s var(--spring);
+}
+.duet-captions p {
+  margin-top: 0.7em;
+  max-width: 49ch;
+  animation: lift-copy 0.68s var(--spring);
+  min-height: 4.05em;
+}
+.duet-byline .save-project {
+  min-height: 40px;
+  font-size: clamp(0.94rem, 1.06vw, 1.5rem);
+}
+@media (max-width: 950px) {
+  .duet-heading {
+    display: block;
+  }
+  .duet-heading h1 {
+    font-size: 8.3vw;
+  }
+  .duet-heading p {
+    width: auto;
+    margin-top: 0.9rem;
+    max-width: 55ch;
+  }
+  .duet-captions h2 {
+    font-size: clamp(1.44rem, 3.68vw, 2.2rem);
+  }
+  .duet-captions p {
+    min-height: 5.4em;
+  }
+}
+@media (max-width: 720px) {
+  .duet-chapters {
+    gap: 1.1rem;
+  }
+  .duet-chapters small {
+    display: none;
+  }
+  .duet-byline .save-project span {
+    display: none;
+  }
+  .duet-byline .save-project {
+    width: 40px;
+    min-height: 40px;
+    padding: 0;
+  }
+  .duet-panel {
+    height: 50vw;
+  }
+  .pair-invite {
+    gap: 1.2rem;
+  }
+  .pair-prompt em {
+    display: block;
+  }
+}
+@media (max-width: 620px) {
+  .duet .crumb {
+    font-size: clamp(0.8rem, 3.6vw, 1rem);
+    margin-block: 0.68em 1.4em;
+  }
+  .duet-heading h1 {
+    font-size: 9.6vw;
+    text-wrap: balance;
+  }
+  .duet-heading p {
+    margin-top: 0.84rem;
+    line-height: 1.31;
+  }
+  .duet-tools {
+    gap: 0.6rem;
+    margin: 1rem 0 0.6rem;
+  }
+  .duet-chapters {
+    flex: 1;
+    gap: 0.48rem;
+  }
+  .duet-chapters button {
+    font-size: clamp(0.84rem, 3.99vw, 1rem);
+  }
+  .duet-zoom {
+    flex: none;
+    width: 42px;
+    min-height: 42px;
+    border-radius: 50%;
+    background: #1415170c;
+    font-size: 0;
+  }
+  .duet-zoom span {
+    width: 17px;
+    height: 17px;
+  }
+  .duet-panel {
+    height: 61vw;
+  }
+  .duet-object {
+    width: 100%;
+    max-width: none;
+  }
+  .pair-identity .duet-object {
+    width: 148%;
+    height: auto;
+    inset: auto;
+    mask-image: linear-gradient(transparent, black 13% 87%, transparent);
+  }
+  .duet[data-zoom="true"] .pair-identity .duet-object {
+    scale: 1.33;
+  }
+  .duet[data-zoom="true"] .pair-cups .duet-object {
+    scale: 1.52;
+  }
+  .color-proof {
+    height: auto;
+    width: 69%;
+    padding: 2.6%;
+  }
+  .duet-captions {
+    column-gap: 4vw;
+  }
+  .duet-captions section {
+    padding: 0.65rem 0 0;
+  }
+  .duet-byline a {
+    gap: 1px;
+    letter-spacing: -0.04em;
+  }
+  .duet-byline .save-project {
+    min-height: 34px;
+    width: 31px;
+    background: none;
+    margin-right: -0.31rem;
+    color: var(--ink);
+  }
+  .duet-byline .save-project[aria-pressed="true"] {
+    background: var(--ink);
+    color: var(--paper);
+  }
+  .duet-captions h2 {
+    font-size: clamp(1.01rem, 4.86vw, 1.55rem);
+  }
+  .duet-captions p {
+    font-size: clamp(0.927rem, 3.72vw, 1.1rem);
+    line-height: 1.32;
+    min-height: 10.4em;
+    margin-top: 0.3rem;
+  }
+  .pair-invite {
+    gap: 3vw;
+  }
+  .pair-print {
+    width: 31%;
+  }
+  .pair-prompt {
+    font-size: 7.3vw;
+  }
+  .pair-prompt small {
+    font-size: 0.8rem;
+  }
+  .pair-invite > svg {
+    width: 7vw;
+  }
+  .case-actions .pair-link {
+    font-size: clamp(0.86rem, 3.7vw, 1rem);
+    gap: 3px;
+    min-height: 42px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .duet *,
+  .pair-invite * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+.duet[data-chapter="color"] .duet-strip {
+  height: max(26px, 9%);
+}
+.duet[data-chapter="color"] .duet-strip i:hover {
+  box-shadow: inset 0 -3px #ffffffe0;
+}

@@ -49,3 +49,31 @@ test("Switching finishes preserves the pose and clears the previous material", (
   assert.equal(new Set(seen).size, 3);
   assert.equal(seen[0], seen[3]);
 });
+
+test("the garden changes blossom area independently of the pose", () => {
+  function petals(bloom) {
+    const frame = new Uint32Array(render({ ...pose, id: 1, bloom }));
+    return frame.reduce((count, p) => count + Number((p & 255) > 180), 0);
+  }
+  assert.ok(petals(2.2) > 3 * petals(0.46));
+});
+for (const id of [2, 3]) {
+  test(
+    materials[id - 1] + " responds to the pointer at a fixed orientation",
+    () => {
+      const frame = render({ ...pose, id });
+      const first = hash(frame);
+      const affected = hash(
+        render({ ...pose, id, mx: 2, my: -0.8, proximity: 1, buffer: frame }),
+      );
+      assert.notEqual(first, affected);
+      assert.notEqual(
+        hash(
+          render({ ...pose, id, mx: -2, my: 1, proximity: 1, buffer: frame }),
+        ),
+        affected,
+      );
+      assert.equal(hash(render({ ...pose, id, buffer: frame })), first);
+    },
+  );
+}

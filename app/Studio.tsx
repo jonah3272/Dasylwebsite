@@ -191,19 +191,17 @@ export function Profile({ es }: { es: boolean }) {
           <p>
             {es ? (
               <>
-                Para <a href={path + "amazu"}>Amazu</a> y{" "}
-                <a href={path + "frutiva"}>Frutiva</a> partí del mismo fruto, el
-                açaí boliviano. A la primera le di tonos ciruela y detalles
-                botánicos para exportación. A la segunda, letras gruesas y
-                colores cítricos para que se leyera desde la otra vereda.
+                En <a href={path + "epicurean"}>Epicurean Andes</a> dejé los
+                extremos del molinillo a la vista. La sal rosada le da color al
+                envase y la cordillera que dibujé en la etiqueta continúa cuando
+                lo giras.
               </>
             ) : (
               <>
-                For <a href={path + "amazu"}>Amazu</a> and{" "}
-                <a href={path + "frutiva"}>Frutiva</a>, I started with the same
-                fruit, Bolivian açaí. I gave the export brand a plum palette and
-                fine botanical details. For the local shops, I drew bold
-                lettering you could read from across the street.
+                For <a href={path + "epicurean"}>Epicurean Andes</a>, I left the
+                top and bottom of the grinder clear. The pink salt gives the
+                pack its color. Turn it in your hand and the mountains I drew
+                wrap all the way around.
               </>
             )}
           </p>

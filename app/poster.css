@@ -608,9 +608,6 @@ header .pill {
 .opening[data-finish="1"] .atmosphere {
   filter: hue-rotate(-50deg) saturate(0.93);
 }
-.opening[data-finish="2"] .atmosphere {
-  filter: hue-rotate(35deg) saturate(1.24);
-}
 .opening[data-finish="3"] .atmosphere {
   filter: hue-rotate(122deg) saturate(0.97);
 }
@@ -744,5 +741,29 @@ header .pill {
     font-size: 0.715rem;
     right: -14%;
     bottom: -3%;
+  }
+}
+
+.opening[data-finish="1"] .bloom-grip:not([data-held]) span {
+  translate: 0;
+  opacity: 1;
+  animation: illuminate 0.65s var(--spring) both;
+}
+.opening[data-finish="1"] .bloom-grip span:before {
+  display: none;
+}
+.opening[data-finish="2"] .atmosphere {
+  filter: hue-rotate(22deg) saturate(1.1);
+}
+
+@media (max-width: 620px) {
+  .opening .bloom-grip span {
+    bottom: -11%;
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+  }
+  .opening .bloom-grip span:before {
+    display: none;
   }
 }

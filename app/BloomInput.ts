@@ -5,6 +5,7 @@ export function bindBloom(
   button: HTMLButtonElement,
   spin: Spin,
   render: () => void,
+  material: { current: number },
 ) {
   const events = new AbortController();
   const { signal } = events;
@@ -20,6 +21,12 @@ export function bindBloom(
   } | null = null;
   let suppressedUntil = 0;
 
+  function locate(point: Point, rect: DOMRect) {
+    const width = Math.max(1, rect.width);
+    spin.pointerX = (point.clientX - rect.left) / width - 0.5;
+    spin.pointerY = (point.clientY - rect.top) / width - 0.5;
+    spin.hover = true;
+  }
   function begin(point: Point, id: number, touch: boolean, now: number) {
     grab = {
       id,
@@ -31,6 +38,7 @@ export function bindBloom(
       rect: button.getBoundingClientRect(),
     };
     suppressedUntil = 0;
+    if (!touch) locate(point, grab.rect);
     if (!touch) hold();
   }
   function hold() {
@@ -56,8 +64,11 @@ export function bindBloom(
     if (!button.dataset.dragged && Math.hypot(dx, dy) < 4) return;
     button.dataset.dragged = "true";
     const size = Math.max(rect.width, 1);
+    locate(point, rect);
+    const meadow = material.current === 1;
+    if (meadow) spin.grow(dx / size);
     spin.drag(
-      dx / size,
+      (dx / size) * (meadow ? 0.17 : 1),
       dy / size,
       (x - rect.left) / size - 0.5,
       (y - rect.top) / size - 0.5,
@@ -72,6 +83,7 @@ export function bindBloom(
     if (!grab) return;
     const { id, touch, last } = grab;
     grab = null;
+    if (touch || cancelled) spin.hover = false;
     if (button.dataset.dragged || cancelled)
       suppressedUntil = performance.now() + 500;
     delete button.dataset.dragged;
@@ -101,6 +113,18 @@ export function bindBloom(
     "pointermove",
     (e) => {
       if (grab?.id === e.pointerId) move(e, e.timeStamp);
+      else if (!grab && e.pointerType !== "touch") {
+        spin.pointerX = e.offsetX / Math.max(1, button.clientWidth) - 0.5;
+        spin.pointerY = e.offsetY / Math.max(1, button.clientHeight) - 0.5;
+        spin.hover = true;
+      }
+    },
+    { signal },
+  );
+  button.addEventListener(
+    "pointerleave",
+    () => {
+      if (!grab) spin.hover = false;
     },
     { signal },
   );
@@ -163,7 +187,11 @@ export function bindBloom(
       const box = button.getBoundingClientRect();
       const x = e.detail ? (e.clientX - box.left) / box.width - 0.5 : 0;
       const y = e.detail ? (e.clientY - box.top) / box.height - 0.5 : 0;
-      spin.flick(x < -0.06 ? -1 : 1, y || -0.28);
+      spin.pointerX = x;
+      spin.pointerY = y;
+      spin.pulse = 1;
+      const impulse = material.current ? 0.34 : 1;
+      spin.flick((x < -0.06 ? -1 : 1) * impulse, (y || -0.28) * impulse);
       render();
     },
     { signal },
@@ -174,9 +202,11 @@ export function bindBloom(
       if (e.key === "Escape") {
         abort();
         spin.reset();
-      } else if (e.key === "ArrowLeft" || e.key === "ArrowRight")
-        spin.flick(e.key === "ArrowLeft" ? -0.7 : 0.7, 0);
-      else if (e.key === "ArrowUp" || e.key === "ArrowDown")
+      } else if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+        const side = e.key === "ArrowLeft" ? -1 : 1;
+        if (material.current === 1) spin.grow(side * 0.07);
+        else spin.flick(side * 0.7, 0);
+      } else if (e.key === "ArrowUp" || e.key === "ArrowDown")
         spin.flick(0, e.key === "ArrowUp" ? -0.7 : 0.7);
       else return;
       e.preventDefault();

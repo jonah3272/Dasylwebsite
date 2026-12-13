@@ -31,7 +31,6 @@ export function Header({
     ["work", es ? "Proyectos" : "Work"],
     ["services", es ? "Servicios" : "Services"],
     ["about", es ? "Sobre mí" : "About"],
-    ["playground", "Playground"],
   ];
   useEffect(() => {
     document.documentElement.lang = es ? "es" : "en";

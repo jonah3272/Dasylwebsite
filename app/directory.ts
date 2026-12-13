@@ -7,6 +7,23 @@ export type Entry = {
   picture: string;
   alt: Pair;
 };
+export const studySlug = "amazu-frutiva";
+export const study: Entry = {
+  paths: [workPath(studySlug, false), workPath(studySlug, true)],
+  title: [
+    "Amazu & Frutiva | Two Açaí Brand Identities · Dasyl Suman",
+    "Amazu y Frutiva | Dos identidades para el açaí · Dasyl Suman",
+  ],
+  description: [
+    "Compare the lettering, colors, cups and bags I designed for two Bolivian açaí brands. Amazu was created for export and Frutiva for local shops.",
+    "Compara los logotipos, colores, vasos y bolsas que diseñé para dos marcas de açaí boliviano. Amazu se dirige al mercado internacional y Frutiva, al público local.",
+  ],
+  picture: "amazu-plum",
+  alt: [
+    "Amazu and Frutiva Açaí brand identities, side by side",
+    "Identidades de Amazu y Frutiva Açaí, lado a lado",
+  ],
+};
 export const services: Entry[] = [
   {
     paths: ["/services/brand-identity", "/es/servicios/identidad-visual"],

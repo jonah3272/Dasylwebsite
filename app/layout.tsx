@@ -7,6 +7,7 @@ import "./studio.css";
 import "./services.css";
 import "./editions.css";
 import "./press.css";
+import "./duet.css";
 import { BriefProvider } from "./Brief";
 
 export const metadata: Metadata = {

@@ -20,14 +20,12 @@ import {
   plates,
   type Project,
 } from "./projects";
-import { Playground } from "./Sculpture";
 import { Poster } from "./Poster";
 import { Profile, DetailsSequence } from "./Studio";
 import { Reel, WorkTile } from "./Showcase";
 import { useBrief, SimilarProject, SaveProject } from "./Brief";
 import { Header } from "./Header";
-import { services, serviceNames } from "./directory";
-import { Duet } from "./Duet";
+import { services, serviceNames, study } from "./directory";
 import { Contact } from "./Contact";
 import { limit, ease, useScrollScene } from "./Motion";
 
@@ -85,7 +83,7 @@ function Work({ es }: Local) {
       !piece &&
       (nav?.type !== "navigate" ||
         (!list && filter === -1) ||
-        !["#about", "#playground", "#services", "#contact"].includes(hash))
+        !["#about", "#services", "#contact"].includes(hash))
     ) {
       returned.current = true;
       return;
@@ -114,7 +112,6 @@ function Work({ es }: Local) {
   return (
     <section id="work" className="work">
       <Reel es={es} />
-      <Duet es={es} />
       <div className="work-header" id="archive">
         <h2>
           {es ? "Proyectos" : "Project archive"}
@@ -175,13 +172,23 @@ function Work({ es }: Local) {
 }
 
 export function Home({ es }: Local) {
+  useEffect(() => {
+    // Direct visitors with an old bookmark to the new home of that feature.
+    function followOldLink() {
+      if (location.hash === "#origins")
+        location.replace(study.paths[es ? 1 : 0]);
+      else if (location.hash === "#playground") location.replace("#top");
+    }
+    followOldLink();
+    window.addEventListener("hashchange", followOldLink);
+    return () => window.removeEventListener("hashchange", followOldLink);
+  }, [es]);
   return (
     <main id="top" lang={es ? "es" : "en"}>
       <Header es={es} />
       <Hero es={es} />
       <Work es={es} />
       <Profile es={es} />
-      <Playground es={es} />
       <Contact es={es} builder />
     </main>
   );
@@ -458,6 +465,9 @@ export function CaseStudy({ es, index }: { es: boolean; index: number }) {
         ")";
   });
   const prefix = es ? "/es" : "";
+  const other =
+    p.slug === "amazu" ? "Frutiva" : p.slug === "frutiva" ? "Amazu" : null;
+  const compare = study.paths[es ? 1 : 0];
   return (
     <main id="top" lang={es ? "es" : "en"}>
       <div
@@ -473,7 +483,9 @@ export function CaseStudy({ es, index }: { es: boolean; index: number }) {
         <div className="crumb">
           <a href={prefix || "/"}>Dasyl Suman</a>
           <span>/</span>
-          <a href={(prefix || "/") + "#archive"}>{es ? "Proyectos" : "Work"}</a>
+          <a href={(prefix || "/") + (other ? "#piece-" + p.slug : "#archive")}>
+            {es ? "Proyectos" : "Work"}
+          </a>
           <span>/</span>
           {p.name}
         </div>
@@ -481,17 +493,38 @@ export function CaseStudy({ es, index }: { es: boolean; index: number }) {
           <h1>{p.name}</h1>
           <div className="case-actions">
             <SaveProject es={es} p={p} />
-            <a href={(prefix || "/") + "#piece-" + p.slug}>
-              <Grid2X2 size={18} />
-              {es ? "Todos los proyectos" : "All work"}
-            </a>
+            {other ? (
+              <a className="pair-link" href={compare}>
+                {es ? "Comparar con " : "Compare with "}
+                {other} <ArrowUpRight size={18} aria-hidden="true" />
+              </a>
+            ) : (
+              <a href={(prefix || "/") + "#piece-" + p.slug}>
+                <Grid2X2 size={18} />
+                {es ? "Todos los proyectos" : "All work"}
+              </a>
+            )}
           </div>
         </div>
         <Artwork es={es} project={p} />
-        {(index === 0 || index === 1) && (
-          <a href={(prefix || "/") + "#origins"} className="return-duet">
-            {es ? "Comparar Amazu y Frutiva" : "Compare Amazu and Frutiva"}{" "}
-            <ArrowUpRight aria-hidden="true" size={18} />
+        {other && (
+          <a className="pair-invite" href={compare}>
+            <span className="pair-print" aria-hidden="true">
+              <img
+                {...photoProps("amazu-plum", "25vw")}
+                alt=""
+                loading="lazy"
+              />
+              <img {...photoProps("frutiva", "25vw")} alt="" loading="lazy" />
+            </span>
+            <span className="pair-prompt">
+              <small>
+                {es ? "Comparar Amazu y Frutiva" : "Compare Amazu and Frutiva"}
+              </small>
+              {es ? "Una fruta." : "One fruit."}{" "}
+              <em>{es ? "Dos marcas." : "Two brands."}</em>
+            </span>
+            <ArrowUpRight aria-hidden="true" strokeWidth={1.45} />
           </a>
         )}
         <SimilarProject project={p} es={es} />

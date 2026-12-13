@@ -37,7 +37,29 @@ export function gesture(dx: number, dy: number, ms: number) {
   return ms < 155 && Math.abs(dy) > Math.abs(dx) * 1.65 ? "scroll" : "turn";
 }
 
+// User-set blossom size outlives the release and the idle rotation.
+// Motion is relative to the grip diameter, so a short phone drag still blooms.
+export function blossomSize(size: number, horizontal: number) {
+  return Math.min(2.42, Math.max(0.21, size + horizontal * 3.85));
+}
+
 export class Spin {
+  bloom = 1;
+  targetBloom = 1;
+  pointerX = 0;
+  pointerY = 0;
+  hover = false;
+  proximity = 0;
+  pulse = 0;
+  grow(dx: number) {
+    this.targetBloom = blossomSize(this.targetBloom, dx);
+  }
+  follow(dt: number) {
+    this.bloom += (this.targetBloom - this.bloom) * (1 - Math.exp(-dt * 15));
+    this.proximity +=
+      ((this.hover ? 1 : 0) - this.proximity) * (1 - Math.exp(-dt * 12));
+    this.pulse *= Math.exp(-dt * 3.1);
+  }
   rotation = identity;
   held = false;
   private vx = 0;
@@ -99,6 +121,8 @@ export class Spin {
     this.age = 0;
   }
   reset() {
+    this.targetBloom = 1;
+    this.pulse = 0;
     this.release(Infinity);
     this.age = 1;
   }

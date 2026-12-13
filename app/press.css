@@ -22,9 +22,7 @@
 #list,
 #contact,
 #work,
-#services,
-#origins,
-#playground {
+#services {
   scroll-margin-top: clamp(75px, 7vw, 140px);
 }
 .quick-services,
@@ -815,4 +813,24 @@
     white-space: nowrap;
     font-size: 0.84rem;
   }
+}
+
+/* Keep the text compact, with space to tap on either side of the slash. */
+.mast .locale a {
+  position: relative;
+}
+.mast .locale a::before {
+  content: "";
+  position: absolute;
+  inset: -3px -5px;
+}
+/* The two documents can have very different heights. Anchor snapshots to
+   the viewport while the artwork itself travels to the new project. */
+::view-transition-group(root) {
+  animation: none;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  object-fit: cover;
+  object-position: top center;
 }

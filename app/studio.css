@@ -1,4 +1,3 @@
-.lab h2,
 .bio-side h2 {
   font-weight: 520;
   letter-spacing: -0.041em;
@@ -54,156 +53,6 @@
   grid-template-columns: 1fr 1fr;
   gap: 2.8vw;
   margin: 3.1vw 0;
-}
-/* Lighting studies */
-.lab {
-  background: #101110;
-  color: #f4f6f3;
-  isolation: isolate;
-  position: relative;
-  overflow: clip;
-  padding: 3.8vw var(--edge) 2.9vw;
-}
-.lab:before {
-  content: "";
-  position: absolute;
-  inset: 4% -15%;
-  z-index: -1;
-  background: radial-gradient(
-    ellipse 36% 42% at 50% 50%,
-    #23494f 0,
-    #172122 60%,
-    transparent
-  );
-  background-position: center;
-}
-.lab-head,
-.lab-tools,
-.forms,
-.tones,
-.lab-tools label {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 1.45vw;
-}
-.lab-head {
-  position: relative;
-  z-index: 1;
-}
-.lab-head span,
-.lab-tools,
-.drag-note {
-  font-size: clamp(0.94rem, 1.16vw, 1.7rem);
-  letter-spacing: -0.03em;
-}
-.lab-head h2 {
-  font-size: clamp(3rem, 5.8vw, 9rem);
-}
-.lab-stage {
-  position: relative;
-  display: grid;
-  justify-items: center;
-  align-items: center;
-  margin-top: -4vw;
-}
-.orbital {
-  width: min(47vw, 70svh);
-  aspect-ratio: 1;
-  position: relative;
-  cursor: grab;
-  /* Reserve the circular surface for rotation. The gutters and corners scroll. */
-  touch-action: none;
-  border-radius: 50%;
-  -webkit-touch-callout: none;
-  -webkit-tap-highlight-color: transparent;
-  user-select: none;
-}
-.orbital:active {
-  cursor: grabbing;
-}
-.drag-note {
-  margin-top: -0.2vw;
-  opacity: 0.82;
-  transition: opacity 0.2s;
-}
-.drag-note.dragging {
-  opacity: 0;
-}
-.lab-tools {
-  padding-top: 1.7vw;
-  border-top: 1px solid #fff4;
-  margin-top: 2.5vw;
-}
-.lab-tools button {
-  min-height: 40px;
-}
-.lab-tools button[aria-pressed="false"] {
-  opacity: 0.58;
-}
-.lab-tools button:hover {
-  opacity: 1;
-}
-.lab-tools .forms button {
-  position: relative;
-}
-.forms button:after {
-  position: absolute;
-  content: "";
-  background: currentColor;
-  left: 0;
-  right: 0;
-  height: 1px;
-  bottom: 4px;
-  transform: scaleX(0);
-  transition: transform 0.34s;
-}
-.forms button[aria-pressed="true"]:after {
-  transform: scaleX(1);
-}
-.lab-tools label {
-  gap: 1rem;
-}
-.lab-tools input {
-  width: 14vw;
-  accent-color: #e9f7ee;
-  cursor: ew-resize;
-}
-.tones {
-  gap: 0.55rem;
-}
-.tone {
-  position: relative;
-  width: 34px;
-  --swatch: linear-gradient(150deg, #fdcbaa, #d1ffff 50%, #2366bf);
-}
-.tone-1 {
-  --swatch: linear-gradient(140deg, #f2fe8d, #66dfc7 44%, #108786);
-}
-.tone-2 {
-  --swatch: linear-gradient(140deg, #ff85a3, #ffc586 45%, #bb55c6);
-}
-.tone:before {
-  content: "";
-  position: absolute;
-  width: 24px;
-  height: 24px;
-  border-radius: 100%;
-  background: var(--swatch);
-}
-.tone[aria-pressed="true"]:before {
-  outline: 1px solid var(--paper);
-  outline-offset: 4px;
-}
-.reset {
-  padding: 0 0.5em;
-  margin-left: 0.6rem;
-}
-.reset svg {
-  transition: transform 0.6s var(--spring);
-}
-.reset:hover svg {
-  transform: rotate(-120deg);
 }
 /* Case studies */
 .detail-scope {
@@ -290,31 +139,6 @@
     margin: 2rem 0;
     gap: 1.15rem;
   }
-  .lab {
-    padding-block: 7.4vw;
-  }
-  .lab-stage {
-    margin-top: 4vw;
-  }
-  .lab-tools {
-    margin-top: 1.85rem;
-    padding-top: 1rem;
-  }
-  .orbital {
-    width: min(76vw, 57svh);
-  }
-  .lab-tools label {
-    gap: 0.55rem;
-  }
-  .tones {
-    gap: 0.2rem;
-  }
-  .forms {
-    gap: 1rem;
-  }
-  .drag-note {
-    margin-top: 1rem;
-  }
   .detail-piece {
     height: 65vw;
   }
@@ -333,44 +157,6 @@
     display: flex;
     flex-direction: column;
   }
-  .lab-head {
-    flex-direction: column;
-    align-items: start;
-    gap: 0.72rem;
-  }
-  .lab-head h2 {
-    font-size: 12.8vw;
-  }
-  .lab-tools {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 1rem;
-  }
-  .lab-tools label {
-    grid-row: 2;
-    grid-column: span 2;
-  }
-  .lab-tools input {
-    width: 100%;
-  }
-  .forms {
-    gap: 3.2vw;
-  }
-  .tones {
-    justify-content: end;
-    gap: 0;
-  }
-  .tone {
-    width: 33px;
-  }
-  .tones .reset {
-    margin-left: 1.5vw;
-    padding: 0 0 0 2vw;
-  }
-  .lab-tools,
-  .drag-note {
-    font-size: clamp(0.82rem, 3.6vw, 0.98rem);
-  }
   .moving-details {
     gap: 2vw;
     width: 195% !important;
@@ -388,16 +174,6 @@
   .profile-image {
     width: 64px;
   }
-  .forms {
-    gap: 0.75rem;
-  }
-  .tone {
-    width: 29px;
-  }
-  .tone:before {
-    width: 19px;
-    height: 19px;
-  }
 }
 /* The opening crop relaxes to the uncut artwork as it comes into view. */
 .case-images .artwork {
@@ -409,21 +185,6 @@
 }
 .case-cover .artwork img {
   translate: 0 calc(var(--drift, 0) * 3.5%);
-}
-@media (max-width: 360px) {
-  .lab-tools {
-    gap: 0.92rem 0.44rem;
-  }
-  .forms {
-    gap: 0.42rem;
-  }
-  .tone {
-    width: 26px;
-  }
-  .tones .reset {
-    padding: 0 0 0 0.3rem;
-    margin: 0;
-  }
 }
 /* Preserve the resolution of the print samples, including compact details. */
 .case-images .artwork {
@@ -492,73 +253,6 @@
     display: flex;
     align-items: center;
     justify-content: center;
-  }
-}
-.lab {
-  background: #080b10;
-  transition: background-color 1s;
-  --lab-ink: #b4f9ec;
-}
-.lab:before {
-  inset: -15% -20%;
-  opacity: 0.52;
-  transition: filter 1.1s;
-}
-.lab[data-tone="1"] {
-  background: #07120f;
-  --lab-ink: #d6fca4;
-}
-.lab[data-tone="2"] {
-  background: #160a1c;
-  --lab-ink: #ffc6b8;
-}
-.lab[data-tone="1"]:before {
-  filter: hue-rotate(-44deg);
-}
-.lab[data-tone="2"]:before {
-  filter: hue-rotate(145deg);
-}
-.remix {
-  border-radius: 4em;
-  min-height: 45px;
-  color: var(--lab-ink);
-  border: 1px solid currentColor;
-  padding: 0.66em 1.28em;
-  letter-spacing: -0.035em;
-  font-weight: 500;
-  transition:
-    color 0.3s,
-    background 0.3s;
-}
-.remix:hover,
-.remix:focus-visible {
-  background: var(--lab-ink);
-  color: var(--ink);
-  border-color: var(--lab-ink);
-}
-.lab-tools input {
-  accent-color: var(--lab-ink);
-}
-.drag-note {
-  position: relative;
-}
-@media (max-width: 620px) {
-  .lab-head {
-    flex-direction: row;
-    align-items: center;
-  }
-  .lab-head h2 {
-    font-size: 10vw;
-  }
-  .remix {
-    font-size: 0.92rem;
-    padding: 0.42em 0.96em;
-  }
-}
-@media (max-width: 360px) {
-  .remix {
-    padding: 0.4em 0.72em;
-    font-size: 0.875rem;
   }
 }
 .thought {
@@ -806,7 +500,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .lab:before,
   .contact-sheet {
     animation: none;
   }
@@ -822,23 +515,5 @@
   .case-cover .artwork,
   .case-title h1 {
     animation: none;
-  }
-}
-
-.drag-note span {
-  display: none;
-}
-@media (pointer: coarse) {
-  .drag-note span {
-    display: inline;
-  }
-  .drag-note {
-    text-align: center;
-    max-width: 90vw;
-    line-height: 1.4;
-  }
-  .lab-tools button,
-  .lab-tools input {
-    min-height: 44px;
   }
 }

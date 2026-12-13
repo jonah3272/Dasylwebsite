@@ -18,7 +18,7 @@ async function test(){
  const urls=entries.map(e=>e.firstElementChild.textContent);
  const images=new Set([...xml.getElementsByTagNameNS("http://www.google.com/schemas/sitemap-image/1.1","loc")].map(e=>e.textContent));
  const titles=new Set(),descs=new Set(),links=new Map(),targets=new Map(),inbound=new Set();
- check(urls.length===28&&new Set(urls).size===28,"Expected 28 distinct canonical URLs. Found "+urls.length);
+ check(urls.length===30&&new Set(urls).size===30,"Expected 30 distinct canonical URLs. Found "+urls.length);
  async function page(url){
  const path=new URL(url).pathname;
  const response=await fetch(path,{redirect:"manual",cache:"no-store"});
@@ -32,6 +32,11 @@ async function test(){
  const root=template.content;
  const $=s=>root.querySelector(s), all=s=>[...root.querySelectorAll(s)];
  const lang=path.startsWith("/es")?"es":"en";
+ const study=(lang==="es"?"/es":"")+"/work/amazu-frutiva";
+ check(!$("#playground")&&!$('a[href$="#playground"]'),path+" old playground link");
+ if(path==="/"||path==="/es") check(!$(".duet")&&!$('a[href="'+study+'"]')&&all('.samples button').length===4,path+" home composition");
+ if(path===study) check(all('.duet-panel').length===2 && all('.duet-chapters button').length===4,path+" study plates");
+ if(path.endsWith("/work/amazu")||path.endsWith("/work/frutiva"))check(!!$('a[href="'+study+'"]'),path+" missing comparison link");
  check(html.match(/<html[^>]*lang="(.*?)"/i)?.[1]===lang,path+" wrong language");
  check(all('h1').length===1&&$('h1').textContent.trim(),path+" missing or duplicate h1");
  const t=$('title')?.textContent,desc=$('meta[name=description]')?.content;

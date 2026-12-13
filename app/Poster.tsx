@@ -69,7 +69,7 @@ export function Poster({ es }: { es: boolean }) {
         </p>
       </div>
       <div className="chrome">
-        <Sculpture es={es} material={material} />
+        <Sculpture es={es} active={active} material={material} />
       </div>
       <div
         className="samples"

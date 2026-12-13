@@ -8,6 +8,7 @@ import {
 } from "./projects";
 import {
   services,
+  study,
   serviceNames,
   workPath,
   type Pair,
@@ -119,7 +120,12 @@ export function projectEntry(p: Project): Entry {
     alt: p.alt,
   };
 }
-export const allEntries = [home, ...projects.map(projectEntry), ...services];
+export const allEntries = [
+  home,
+  ...projects.map(projectEntry),
+  study,
+  ...services,
+];
 export function pageMeta(
   es: boolean,
   p?: Project,
@@ -210,6 +216,7 @@ export function Structured({
     title = entry.title[l],
     description = entry.description[l],
     service = services.indexOf(entry),
+    paired = entry === study,
     isHome = entry === home;
   const address = (e: Entry) => origin + e.paths[l],
     ref = (id: string) => ({ "@id": id }),
@@ -244,8 +251,9 @@ export function Structured({
     inLanguage: ["en", "es"],
     publisher: owner,
   };
-  const name =
-    p?.name ?? (service >= 0 ? serviceNames[service][l] : "Dasyl Suman");
+  const name = paired
+    ? "Amazu & Frutiva Açaí"
+    : (p?.name ?? (service >= 0 ? serviceNames[service][l] : "Dasyl Suman"));
   const asset = (id: string, alt: string) => {
     const [width, height] = dimensions(id);
     return {
@@ -257,15 +265,22 @@ export function Structured({
       creator: owner,
     };
   };
-  const primary = isHome
-    ? {
-        "@type": "ImageObject",
-        contentUrl: origin + "/cards/" + lang + "-home.jpg",
-        width: 1200,
-        height: 630,
-        caption: title,
-      }
-    : asset(entry.picture, entry.alt[l]);
+  const primary =
+    isHome || paired
+      ? {
+          "@type": "ImageObject",
+          contentUrl:
+            origin +
+            "/cards/" +
+            (paired
+              ? study.paths[l].slice(1).replaceAll("/", "-")
+              : lang + "-home") +
+            ".jpg",
+          width: 1200,
+          height: 630,
+          caption: title,
+        }
+      : asset(entry.picture, entry.alt[l]);
   const crumbs = {
     "@type": "BreadcrumbList",
     "@id": url + "#breadcrumb",
@@ -302,36 +317,51 @@ export function Structured({
     areaServed: "Worldwide",
     image: origin + imagePath(services[i].picture),
   });
-  const main = p
+  const main = paired
     ? {
         "@type": "CreativeWork",
         name,
         url,
         description,
         creator: owner,
-        image: plates(p).map(([id, en, sp]) => asset(id, es ? sp : en)),
-        about: p.categories.map((i) => ref(address(services[i]) + "#main")),
+        image: primary,
+        hasPart: ["amazu", "frutiva"].map((slug) =>
+          ref(origin + workPath(slug, es) + "#main"),
+        ),
+        about: [0, 1].map((i) => ref(address(services[i]) + "#main")),
       }
-    : service >= 0
-      ? offering(service)
-      : {
-          "@type": "ItemList",
-          name: es ? "Proyectos de diseño" : "Design projects",
-          numberOfItems: projects.length,
-          itemListElement: projects.map((project, i) => ({
-            "@type": "ListItem",
-            position: i + 1,
-            name: project.name,
-            url: origin + workPath(project.slug, es),
-          })),
-        };
+    : p
+      ? {
+          "@type": "CreativeWork",
+          name,
+          url,
+          description,
+          creator: owner,
+          image: plates(p).map(([id, en, sp]) => asset(id, es ? sp : en)),
+          about: p.categories.map((i) => ref(address(services[i]) + "#main")),
+        }
+      : service >= 0
+        ? offering(service)
+        : {
+            "@type": "ItemList",
+            name: es ? "Proyectos de diseño" : "Design projects",
+            numberOfItems: projects.length,
+            itemListElement: projects.map((project, i) => ({
+              "@type": "ListItem",
+              position: i + 1,
+              name: project.name,
+              url: origin + workPath(project.slug, es),
+            })),
+          };
   const graph = [
     website,
     person,
     page,
     { "@id": url + "#main", ...main },
     ...(isHome ? [] : [crumbs]),
-    ...(p ? p.categories : isHome ? [0, 1, 2] : []).map(offering),
+    ...(p ? p.categories : paired ? [0, 1] : isHome ? [0, 1, 2] : []).map(
+      offering,
+    ),
   ];
   return (
     <script

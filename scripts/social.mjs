@@ -4,7 +4,7 @@ import sharp from "sharp";
 import { mkdir, readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { render } from "../public/flower.mjs";
-import { services } from "../app/directory.ts";
+import { services, study } from "../app/directory.ts";
 const photos = JSON.parse(await readFile("app/photographs.json", "utf8"));
 const fontfile = resolve("public/type/inter-tight.woff2");
 const ink = "#10110f",
@@ -74,6 +74,17 @@ const headlines = [
     ["Diseño para", "redes"],
   ],
 ];
+// The comparison page opens with the two identities in the same proportion.
+const pair = await Promise.all(
+  ["amazu-plum", "frutiva"].map(async (id, i) => ({
+    input: await sharp("public/work/" + id + ".webp")
+      .resize(596, 460, { fit: "cover" })
+      .png()
+      .toBuffer(),
+    left: i * 604,
+    top: 170,
+  })),
+);
 for (const l of [0, 1]) {
   const add = async (str, size, width, left, top, heavy = true) => ({
     input: await lettering(str, size, width, ink, heavy),
@@ -81,6 +92,17 @@ for (const l of [0, 1]) {
     top,
   });
   const language = l ? "es" : "en";
+  await paint(study.paths[l].slice(1).replaceAll("/", "-"), [
+    ...pair,
+    await add(
+      l ? "Una fruta. Dos marcas." : "One fruit. Two brands.",
+      83,
+      825,
+      35,
+      48,
+    ),
+    await add("Dasyl Suman", 39, 238, 925, 76, false),
+  ]);
   await paint(language + "-home", [
     { input: gradient, left: 0, top: 0 },
     { input: sculpture, left: 570, top: 20 },

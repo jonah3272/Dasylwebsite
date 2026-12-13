@@ -59,3 +59,20 @@ test("re-grabbing stops inertia and arbitrary drags don't corrupt the pose", () 
   for (let i = 0; i < 200; i++) spin.step(0.016, true);
   assert.ok(!spin.moving);
 });
+
+test("garden drags open and close the flowers, including reversals at both limits", () => {
+  const s = new Spin();
+  s.grow(0.25);
+  s.follow(0.12);
+  assert.ok(s.bloom > 1.6);
+  s.grow(4);
+  assert.equal(s.targetBloom, 2.42);
+  s.grow(-0.12);
+  assert.ok(s.targetBloom < 2);
+  s.grow(-4);
+  s.follow(1);
+  assert.ok(s.bloom >= 0.21 && s.bloom < 0.22);
+  s.reset();
+  s.follow(1);
+  assert.ok(Math.abs(s.bloom - 1) < 0.001);
+});

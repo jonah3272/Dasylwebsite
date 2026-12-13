@@ -58,7 +58,10 @@ export function surfaces(host: HTMLElement) {
         fail();
         return;
       }
-      worker = new Worker("/flower.mjs", { type: "module", name: "materials" });
+      worker = new Worker("/flower.mjs?v=2", {
+        type: "module",
+        name: "materials",
+      });
       worker.onerror = fail;
       worker.onmessage = ({ data }) => {
         busy = false;
@@ -83,7 +86,10 @@ export function surfaces(host: HTMLElement) {
         if (ms < 300) {
           total += ms;
           if (++frames >= 16) {
-            if (total / frames > 46) target = Math.max(800, target - 160);
+            // Reserve sharp blades and points. The continuous water surface
+            // can use a slightly smaller buffer on a busy device.
+            const floor = requested === 2 ? 696 : 800;
+            if (total / frames > 38) target = Math.max(floor, target - 160);
             else if (total / frames < 19) target = Math.min(1440, target + 160);
             total = frames = 0;
           }
@@ -109,11 +115,20 @@ export function surfaces(host: HTMLElement) {
       size: number,
       roll: number,
       energy: number,
+      input: {
+        bloom: number;
+        mx: number;
+        my: number;
+        proximity: number;
+        pulse: number;
+      },
       rotation: string,
     ) {
       latestRoll = roll;
       if (id !== requested) {
         requested = id;
+        frames = total = 0;
+        target = Math.max(target, 800);
         if (offline) fail();
       }
       if (!worker && !offline) init();
@@ -132,7 +147,17 @@ export function surfaces(host: HTMLElement) {
       busy = true;
       start = performance.now();
       worker.postMessage(
-        { width: Math.min(target, size), id, time, x, y, z, energy, buffer },
+        {
+          width: Math.min(target, size),
+          id,
+          time,
+          x,
+          y,
+          z,
+          energy,
+          ...input,
+          buffer,
+        },
         buffer ? [buffer] : [],
       );
       buffer = undefined;

@@ -180,7 +180,7 @@ function plant() {
   }
   grassReady = true;
 }
-function meadow(t) {
+function meadow(t, bloom, pulse) {
   if (!grassReady) plant();
   // A solid moss underlayer closes gaps between the fine blade silhouettes.
   for (let i = 0; i < rings; i += 5) {
@@ -230,14 +230,16 @@ function meadow(t) {
     if (nz < -0.4) continue;
     const p = plus(flower.pos, u, 0.029 * sin(t * 1.8 + phase)),
       [x, y, z] = project(p);
-    const radius = scale * flower.r,
+    // Open each daisy around its own stem in 3D, keeping the center attached.
+    const extent = flower.r * (bloom + 0.24 * pulse * (1 + sin(phase + t * 6)));
+    const radius = scale * extent,
       lum = 0.87 + 0.13 * nz - 0.15 * Y(...n);
     const wu = X(...u) * radius,
       hu = Y(...u) * radius,
       wv = X(...v) * radius,
       hv = Y(...v) * radius;
-    const zu = Z(...u) * flower.r,
-      zv = Z(...v) * flower.r;
+    const zu = Z(...u) * extent,
+      zv = Z(...v) * extent;
     for (let i = 0; i < count; i++) {
       const angle = (tau * i) / count + phase;
       const c = cos(angle),
@@ -282,44 +284,55 @@ function meadow(t) {
   }
 }
 
-let stars = null;
+// Fine constellations orbit the same centreline in braided streams.
+// Positions and colour travel together rather than sparkling randomly each frame.
+let stars;
 const spectrum = [
-  [18, 7, 74],
-  [42, 14, 186],
-  [31, 87, 251],
-  [84, 183, 255],
-  [183, 246, 251],
-  [135, 90, 255],
-  [129, 21, 222],
-  [229, 47, 190],
-  [255, 108, 87],
-  [255, 203, 100],
-  [255, 135, 213],
-  [167, 53, 226],
-  [105, 33, 216],
-  [43, 17, 142],
-  [18, 7, 74],
+  [36, 10, 108],
+  [40, 68, 246],
+  [24, 195, 255],
+  [132, 250, 251],
+  [92, 117, 250],
+  [75, 15, 183],
+  [163, 38, 237],
+  [255, 54, 163],
+  [255, 110, 110],
+  [255, 193, 100],
+  [255, 115, 185],
+  [188, 74, 250],
+  [73, 24, 225],
+  [57, 43, 202],
+  [36, 10, 108],
 ];
-function galaxy(t, energy) {
+function galaxy(t, energy, mx, my, proximity, pulse) {
   if (!stars) {
     seed = 275;
-    stars = new Float32Array(34000 * 10);
+    stars = new Float32Array(36750 * 10);
     for (let i = 0; i < stars.length; i += 10) {
-      const loose = rand() < 0.115;
+      const flick = rand(),
+        loose = flick < 0.083,
+        stream = flick > 0.64,
+        lane = (rand() * 9) | 0;
       const radius = loose
-        ? 0.56 + rand() ** 2 * 0.455
-        : 0.605 - rand() ** 2 * 0.41;
-      const theta = tau * rand();
+        ? 0.565 + rand() ** 2 * 0.458
+        : stream
+          ? 0.615 + 0.033 * rand()
+          : 0.536 - rand() ** 2 * 0.26;
       const j = rand() * rings;
+      const u = (j * tau) / rings;
+      const theta = stream
+        ? (lane * tau) / 9 + 0.074 * rand() + sin(u * 4 + lane * 0.28) * 0.36
+        : rand() * tau;
       const size = loose
-        ? 0.004 + rand() ** 4 * 0.046
-        : 0.011 + rand() ** 2 * 0.039;
+        ? 0.006 + rand() ** 5 * 0.028
+        : stream
+          ? 0.008 + rand() ** 2 * 0.017
+          : 0.021 + rand() ** 2 * 0.024;
       const band =
         0.5 +
-        0.29 * sin((j * tau * 3) / rings + 0.7 * sin(theta * 2)) +
-        0.11 * cos(theta + (j * tau * 13) / rings) +
-        0.2 * (rand() - 0.5);
-      const col = spectrum[min(14, max(0, Math.round(band * 14)))];
+        0.34 * sin(u * 2 + 0.6 * sin(5 * u) + 0.14 * cos(theta)) +
+        0.052 * cos(theta * 2 + u * 6);
+      const col = spectrum[Math.round(band * 14)];
       stars.set(
         [
           j,
@@ -327,106 +340,190 @@ function galaxy(t, energy) {
           theta,
           size,
           ...col,
-          0.46 + rand() * 0.78,
+          0.68 + rand() * 0.48,
           rand() * tau,
-          loose ? 1 : 0,
+          loose ? 2 : stream ? 1 : 0,
         ],
         i,
       );
     }
   }
-  const spin = t * 0.62;
+  const spin = t * 0.53,
+    force = 0.77 * proximity + 1.5 * energy + 1.8 * pulse;
   for (let i = 0; i < stars.length; i += 10) {
-    const loose = stars[i + 9];
-    const pos = (stars[i] + t * (loose ? 31 : 14)) % rings;
+    const kind = stars[i + 9],
+      loose = kind === 2;
+    const pos = (stars[i] + t * (loose ? 46 : kind ? 35 : 28)) % rings;
     const j = pos | 0,
       f = frames[j],
       g = frames[(j + 1) % rings],
       frac = pos - j;
     const phase = stars[i + 8],
-      wave = sin(phase + spin * 2);
-    const a = stars[i + 2] + spin + wave * 0.17;
-    const r = stars[i + 1] * (1 + loose * (wave * 0.13 + energy * 0.52));
+      wave = sin(phase + spin * 2.7);
+    const a =
+      stars[i + 2] +
+      spin +
+      (kind ? 0.032 : 0.11) * wave +
+      pos * ((tau * 4) / rings);
+    const arc = kind === 1 && i % 30 === 0;
+    const r = arc
+      ? 0.74 + 0.056 * sin(a * 2 + (pos * tau * 5) / rings + t * 0.6)
+      : stars[i + 1] *
+        (loose
+          ? 1 + wave * 0.106 + energy * 0.12
+          : 1 + wave * 0.034 + energy * 0.08);
     const c = r * cos(a),
       s = r * sin(a);
-    const x = f.p[0] + frac * (g.p[0] - f.p[0]) + f.u[0] * c + f.v[0] * s;
-    const y = f.p[1] + frac * (g.p[1] - f.p[1]) + f.u[1] * c + f.v[1] * s;
-    const z = f.p[2] + frac * (g.p[2] - f.p[2]) + f.u[2] * c + f.v[2] * s;
-    const px = mid + scale * X(x, y, z),
-      py = mid + scale * Y(x, y, z),
+    const vx = f.u[0] * c + f.v[0] * s,
+      vy = f.u[1] * c + f.v[1] * s,
+      vz = f.u[2] * c + f.v[2] * s;
+    const x = f.p[0] + frac * (g.p[0] - f.p[0]) + vx;
+    const y = f.p[1] + frac * (g.p[1] - f.p[1]) + vy;
+    const z = f.p[2] + frac * (g.p[2] - f.p[2]) + vz;
+    let px = X(x, y, z),
+      py = Y(x, y, z),
       pz = Z(x, y, z);
-    const localZ = Z(
-      c * f.u[0] + s * f.v[0],
-      c * f.u[1] + s * f.v[1],
-      c * f.u[2] + s * f.v[2],
+    const localZ = Z(vx, vy, vz);
+    let halo = 0;
+    if (force > 0.005) {
+      const dx = px - mx,
+        dy = py - my,
+        dist = dx * dx + dy * dy;
+      if (dist < 5) {
+        halo = (force * (1 - dist * 0.2) ** 2) / (0.24 + dist);
+        const strength = halo * (0.32 + 0.11 * wave);
+        px += strength * (dx * 0.86 - dy * 0.67);
+        py += strength * (dy * 0.86 + dx * 0.67);
+        pz += strength * 0.18;
+      }
+    }
+    if (abs(px) > 3.95 || abs(py) > 3.95) continue;
+    px = mid + scale * px;
+    py = mid + scale * py;
+    const twinkle = max(0, wave * 1.45 - 0.5);
+    const glint = twinkle * twinkle * twinkle;
+    const gain =
+      max(0.14, (0.76 + 0.144 * pz + 0.6 * localZ) * (kind ? 1.15 : 0.73)) *
+      stars[i + 7];
+    const size = max(
+      0.62,
+      (arc ? 0.76 : 1) *
+        stars[i + 3] *
+        scale *
+        (0.98 + 0.11 * pz + 0.06 * halo),
     );
-    const gain = (0.58 + 0.14 * pz + 0.55 * localZ) * stars[i + 7];
-    const size = max(0.7, stars[i + 3] * scale * (0.88 + pz * 0.08));
-    const flare = max(0, wave * 0.91 + stars[i + 7] - 0.96);
-    const q = flare * flare * flare * 128;
+    const shine = arc
+      ? 18 + 72 * glint
+      : kind
+        ? max(0, localZ + 0.28) * (0.42 + glint * 0.59) * 154
+        : 0;
+    const q = shine + min(halo * 12, 75) + glint * (loose ? 126 : 37);
     const red = gain * stars[i + 4] + q,
       green = gain * stars[i + 5] + q,
       blue = gain * stars[i + 6] + q;
     disc(px, py, pz, size, rgb(red, green, blue));
-    if (size > 1.5)
+    if (kind && q > 60 && size > 1.3)
       disc(
-        px - 0.23 * size,
-        py - 0.25 * size,
-        pz + 0.003,
-        size * 0.45,
-        rgb(red + 47, green + 40, blue + 65),
+        px,
+        py,
+        pz + 0.008,
+        size * 0.5,
+        rgb(red + 90, green + 80, blue + 78),
       );
-    if (q > 151 && size > scale * 0.022 && pz > 0.24 && i % 50 === 0) {
-      for (let k = 0; k < 5; k++) {
-        const radius = (5 - k) * 0.144 * size;
-        disc(px + k * size * 0.61, py, pz + 0.006, radius, -1);
-        disc(px - k * size * 0.61, py, pz + 0.006, radius, -1);
-        disc(px, py + k * size * 0.83, pz + 0.006, radius, -1);
-        disc(px, py - k * size * 0.83, pz + 0.006, radius, -1);
+    if (q > 120 && size > 1.55 && pz > -0.28 && i % 310 === 0) {
+      const reach = (0.25 + glint * 0.9) * size;
+      for (let k = 0; k <= 10; k++) {
+        const radius = 0.48 + (10 - k) ** 2 * reach * 0.007;
+        disc(px + k * reach * 0.4, py, pz + 0.01, radius, -1);
+        disc(px - k * reach * 0.4, py, pz + 0.01, radius, -1);
+        disc(px, py + k * reach * 0.63, pz + 0.01, radius, -1);
+        disc(px, py - k * reach * 0.63, pz + 0.01, radius, -1);
       }
     }
   }
 }
 
-const density = 288,
-  cols = 54,
+// A shallow refractive body with a moving caustic pattern. This lookup is
+// indexed by the projected surface normal. It contains no chrome environment.
+const density = 248,
+  cols = 48,
   stride = 5;
 let liquid = null,
   pool = null,
   drops = [];
-const N = 640;
+const N = 512,
+  cells = new Uint8Array(256 * 256);
+let shiftX = 0,
+  shiftY = 0,
+  frequency = 1;
+function sunlight() {
+  // A periodic, distorted light net, compressed where the surface turns.
+  for (let j = 0; j < 256; j++)
+    for (let i = 0; i < 256; i++) {
+      const x = (tau * i) / 256,
+        y = (tau * j) / 256;
+      let u =
+        x +
+        0.21 * sin(2 * y + x) +
+        0.105 * sin(4 * x - y) +
+        0.046 * sin(6 * y + 4 * x);
+      let v =
+        y +
+        0.22 * cos(2 * x - y) +
+        0.143 * sin(3 * y + 2 * x) +
+        0.034 * cos(7 * x - 4 * y);
+      const a =
+        sin(3 * u + v) + 0.96 * sin(3 * v - u) + 0.41 * cos(4 * u - 3 * v);
+      const b = sin(5 * u - v) + sin(4 * v + u) + 0.27 * sin(3 * u + 6 * v);
+      cells[i + j * 256] = min(
+        225,
+        154 / (1 + 92 * a * a) + 58 / (1 + 150 * b * b) + 19 / (1 + 3 * a * a),
+      );
+    }
+}
 function waterColor(x, y) {
-  const z = sqrt(max(0, 1 - x * x - y * y));
-  const grazing = 1 - z;
-  const u = x * 2 * z,
-    v = y * 2 * z;
-  const ripple =
-    sin(9 * u + 3 * v) +
-    0.37 * sin(18 * v - 4 * u) +
-    0.22 * cos(25 * u + 11 * v);
-  const sky = -v + 0.082 * ripple + 0.052 * sin(9 * v + 6 * u);
-  const crest =
-    Math.exp(-(((sky - 0.52) * 7) ** 2)) +
-    0.8 * Math.exp(-(((sky + 0.69) * 7) ** 2));
-  const caustic =
-    sin(14 * u + 2.5 * ripple - 5 * v) +
-    0.74 * sin(21 * v + 3 * u + 2 * ripple);
-  const thread = Math.exp(-90 * caustic * caustic);
-  const lobe =
-    Math.exp(-46 * ((u + 0.44) ** 2 + (v + 0.75) ** 2)) +
-    0.7 * Math.exp(-55 * ((u - 0.53) ** 2 + (v - 0.53) ** 2));
-  const shine = 215 * crest ** 4 + 185 * lobe + 49 * thread;
-  const body =
-    0.49 +
-    0.41 * cos(6 * sky + 1.65 * u + ripple * 0.43) +
-    0.19 * sin(11 * u - 8 * v + 2 * ripple);
-  const ice = max(0, body - 0.59) * 240;
-  const rim = 1 - 0.92 * grazing ** 5;
+  const r2 = min(1, x * x + y * y),
+    z = sqrt(1 - r2);
+  // Light on the underside is focused by the concave side of the stream.
+  const fresnel = r2 ** 4,
+    upper = -0.55 * x - 0.835 * y,
+    facing = upper * 0.56 + z * 0.83;
+  const depthTint = 0.52 + 0.26 * y - 0.18 * x + 0.17 * z;
+  const edge = 1 - 0.8 * r2 ** 19;
+  const rim = 174 * Math.exp(-(((r2 - 0.935) / 0.035) ** 2));
+  const sky = 96 * Math.exp(-(((upper - 0.78) * 11) ** 2)) * r2;
+  const glint = 205 * max(0, facing) ** 85 + sky + rim;
+  const deep = 1 - 0.29 * fresnel;
   return rgb(
-    (8 + ice + shine + 48 * body) * rim,
-    (69 + 179 * body + shine) * rim,
-    (142 + 112 * body + shine) * rim,
+    (6 + 63 * depthTint + glint) * edge,
+    (115 + 150 * depthTint + glint) * edge * deep,
+    (183 + 73 * depthTint + glint) * edge * sqrt(deep),
   );
+}
+function bead(x, y, z, r, inside) {
+  const left = max(0, Math.ceil(x - r)),
+    right = min(side - 1, x + r);
+  for (let j = max(0, Math.ceil(y - r)); j <= min(side - 1, y + r); j++)
+    for (let i = left; i <= right; i++) {
+      const u = (i - x) / r,
+        v = (j - y) / r,
+        d = u * u + v * v;
+      if (d >= 1) continue;
+      const idx = j * side + i;
+      if (z < depth[idx]) continue;
+      depth[idx] = z;
+      const edge = 1 - 0.72 * d * d * d;
+      const point = max(0, 1 - 8 * ((u + 0.33) ** 2 + (v + 0.5) ** 2));
+      const bounce = max(0, 1 - 7 * ((u - 0.25) ** 2 + (v - 0.59) ** 2));
+      const gleam =
+        point * 254 + bounce * 124 + 88 * max(0, 1 - abs(d - 0.68) * 6);
+      const k = inside ? 0.76 : 0.98;
+      pixels[idx] = rgb(
+        (k * (154 + v * 81) + gleam) * edge,
+        (217 + v * 36 + gleam) * edge,
+        (241 + v * 17 + gleam) * edge,
+      );
+    }
 }
 function fillTriangle(i, j, k) {
   const m = liquid;
@@ -480,13 +577,37 @@ function fillTriangle(i, j, k) {
     ) {
       if (z < depth[idx]) continue;
       depth[idx] = z;
-      pixels[idx] = pool[(v | 0) * N + (u | 0)];
+      const base = pool[(v | 0) * N + (u | 0)];
+      const dx = q * frequency + shiftX + 0.3 * u + 0.12 * v,
+        dy = row * frequency + shiftY + 0.3 * v - 0.14 * u;
+      const sparkle =
+        cells[((dy & 255) << 8) + (dx & 255)] +
+        0.43 *
+          cells[
+            (((dy * 1.72 - shiftX * 0.94) & 255) << 8) +
+              ((dx * 1.72 + shiftY * 1.6) & 255)
+          ];
+      // Vary absorption with depth and leave a hint of the sky behind the surface.
+      const shade = 0.935 + z * 0.073;
+      const red = min(255, ((base & 255) + sparkle * 0.91) * shade);
+      const green = min(255, (((base >> 8) & 255) + sparkle * 0.85) * shade);
+      const blue = min(255, (((base >> 16) & 255) + sparkle * 0.64) * shade);
+      pixels[idx] =
+        red |
+        (green << 8) |
+        (blue << 16) |
+        (min(255, 235 + sparkle * 0.28 + abs(z) * 4) << 24);
     }
   }
 }
-function water(t, energy) {
+function water(t, energy, mx, my, proximity, pulse) {
+  shiftX = t * 22;
+  shiftY = t * 17;
+  frequency = (1.32 / scale) * 115;
+  const force = 0.36 * proximity + 0.84 * energy + pulse * 1.3;
   if (!liquid) {
     seed = 312;
+    sunlight();
     liquid = new Float32Array(density * cols * stride);
     pool = new Int32Array(N * N);
     for (let i = 0; i < N * N; i++)
@@ -494,14 +615,16 @@ function water(t, energy) {
         (((i % N) + 0.5) * 2) / N - 1,
         ((((i / N) | 0) + 0.5) * 2) / N - 1,
       );
-    for (let i = 0; i < 132; i++) {
+    for (let i = 0; i < 360; i++) {
       const a = rand() * tau,
         f = frames[(rand() * rings) | 0];
       drops.push({
         f,
         n: surface(f, a),
-        radius: 0.009 + rand() ** 4 * 0.084,
-        offset: 0.585 + rand() ** 2 * 0.63,
+        inside: i >= 116,
+        radius:
+          i >= 116 ? 0.009 + rand() ** 3 * 0.028 : 0.014 + rand() ** 3 * 0.12,
+        offset: i >= 116 ? 0.6 : 0.666 + rand() ** 2 * 0.5,
         phase: rand() * tau,
       });
     }
@@ -520,14 +643,32 @@ function water(t, energy) {
       const q = flow + 3 * a + 1.4 * eddy + sin(4 * a + t);
       const w = 2 * flow - 5 * a + 2 * sin(b * 5 - t) + cos(a * 3 - t);
       const ripple = 0.8 * sin(q) + 0.42 * cos(w);
+      const nx = f.u[0] * c + f.v[0] * s,
+        ny = f.u[1] * c + f.v[1] * s,
+        nz = f.u[2] * c + f.v[2] * s;
+      const dx =
+        X(f.p[0] + 0.6 * nx, f.p[1] + 0.6 * ny, f.p[2] + 0.6 * nz) - mx;
+      const dy =
+        Y(f.p[0] + 0.6 * nx, f.p[1] + 0.6 * ny, f.p[2] + 0.6 * nz) - my;
+      const dist = dx * dx + dy * dy;
+      const wake = (force * sin(10 * sqrt(dist) - t * 8.5)) / (1 + dist * 0.65);
+      const jets = max(
+        0,
+        sin(q * 1.5 + 1.5 * a + 2 * eddy) + 0.36 * sin(9 * a - 4 * flow) - 0.66,
+      );
       const radius =
-        0.596 +
-        (0.032 + 0.014 * energy) * ripple +
-        0.017 * sin(4 * b + 2 * a - t);
+        0.572 +
+        (0.054 + 0.02 * energy) * ripple +
+        0.024 * sin(4 * b + 2 * a - t) +
+        (0.16 + 0.13 * energy) * jets ** 2 +
+        0.11 * wake;
       const tangent =
-        0.064 * cos(q) - 0.059 * sin(w) + 0.018 * cos(5 * flow + 7 * a);
+        0.126 * cos(q) -
+        0.082 * sin(w) +
+        0.046 * cos(5 * flow + 7 * a) +
+        0.13 * wake;
       const crosswave =
-        -0.085 * cos(q) - 0.055 * sin(w) + 0.022 * sin(3 * w + 0.4);
+        -0.145 * cos(q) - 0.08 * sin(w) + 0.06 * sin(3 * w + 0.4) + 0.06 * wake;
       const u = c - crosswave * s,
         v = s + crosswave * c;
       let x = f.p[0] + radius * (f.u[0] * c + f.v[0] * s);
@@ -553,38 +694,32 @@ function water(t, energy) {
       fillTriangle(a, b, a + k);
       fillTriangle(b, b + k, a + k);
     }
-  for (const { f, n, radius, offset, phase } of drops) {
-    const r = radius * scale;
+  for (const { f, n, radius, offset, phase, inside } of drops) {
+    const along = sin(t * 1.92 + phase);
+    const d = inside
+      ? offset + 0.066 + 0.036 * along
+      : min(1.18, offset + 0.11 * along + 0.25 * (pulse + energy));
     const [x, y, z] = project(
-      plus(
-        f.p,
-        n,
-        min(1.28, offset + 0.067 * sin(t * 1.6 + phase) + energy * 0.21),
-      ),
+      plus(plus(f.p, n, d), f.tangent, inside ? 0.22 * along : 0.11 * along),
     );
-    for (let j = Math.ceil(y - r); j <= y + r; j++)
-      for (let i = Math.ceil(x - r); i <= x + r; i++) {
-        const u = (i - x) / r,
-          v = (j - y) / r,
-          d = u * u + v * v;
-        if (d >= 1) continue;
-        const idx = j * side + i;
-        if (z < depth[idx]) continue;
-        depth[idx] = z;
-        const light = 1 - 0.86 * d ** 6;
-        const spot = max(0, 1 - 7 * ((u + 0.42) ** 2 + (v + 0.46) ** 2));
-        const glint =
-          spot * 222 +
-          128 * max(0, 1 - 15 * ((u - 0.25) ** 2 + (v - 0.68) ** 2));
-        pixels[idx] = rgb(
-          (105 + v * 84 + glint) * light,
-          (200 + v * 56 + glint) * light,
-          (238 + v * 22 + glint) * light,
-        );
-      }
+    bead(x, y, z, scale * radius * (inside ? 1 : 1 + 0.17 * along), inside);
   }
 }
-export function render({ width, x, y, z, time, id, energy = 0, buffer }) {
+export function render({
+  width,
+  x,
+  y,
+  z,
+  time,
+  id,
+  energy = 0,
+  bloom = 1,
+  mx = 0,
+  my = 0,
+  proximity = 0,
+  pulse = 0,
+  buffer,
+}) {
   if (side !== width) {
     side = width;
     scale = side / 8.04;
@@ -598,9 +733,9 @@ export function render({ width, x, y, z, time, id, energy = 0, buffer }) {
       : new Uint32Array(side * side);
   pixels.fill(0);
   rotate(x, y, z);
-  if (id === 1) meadow(time);
-  else if (id === 2) water(time, energy);
-  else galaxy(time, energy);
+  if (id === 1) meadow(time, bloom, pulse);
+  else if (id === 2) water(time, energy, mx, my, proximity, pulse);
+  else galaxy(time, energy, mx, my, proximity, pulse);
   return pixels.buffer;
 }
 if (typeof self !== "undefined" && typeof document === "undefined") {
