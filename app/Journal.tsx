@@ -2,69 +2,43 @@ import { notFound } from "next/navigation";
 import { Plus } from "lucide-react";
 import { Header } from "./Header";
 import { Contact } from "./Contact";
-import {
-  services,
-  guides,
-  guideNames,
-  serviceNames,
-  workPath,
-} from "./directory";
+import { services, serviceNames, workPath } from "./directory";
 import { commissions } from "./commissions";
-import { notes } from "./notes";
 import { pageMeta, Structured } from "./Seo";
-import { Book } from "./Book";
-import { Commission, PrintRack, Checklist } from "./Press";
+import { Commission, PrintRack } from "./Press";
 import { projects, photoProps } from "./projects";
 export type Params = { params: Promise<{ slug: string }> };
-function resolve(es: boolean, guide: boolean, slug: string) {
-  const table = guide ? guides : services;
+function resolve(es: boolean, slug: string) {
+  const table = services;
   const id = table.findIndex(
     (item) => item.paths[es ? 1 : 0].split("/").pop() === slug,
   );
   if (id < 0) notFound();
   return { entry: table[id], id };
 }
-export function meta(es: boolean, guide: boolean, slug: string) {
-  return pageMeta(es, undefined, resolve(es, guide, slug).entry);
+export function meta(es: boolean, slug: string) {
+  return pageMeta(es, undefined, resolve(es, slug).entry);
 }
 type Local = { es: boolean; id: number };
-export function Journal({
-  es,
-  guide,
-  slug,
-}: {
-  es: boolean;
-  guide: boolean;
-  slug: string;
-}) {
-  const { entry, id } = resolve(es, guide, slug);
+export function Journal({ es, slug }: { es: boolean; slug: string }) {
+  const { entry, id } = resolve(es, slug);
   const l = es ? 1 : 0;
   return (
     <>
       <Structured es={es} entry={entry} />
       <main id="top" lang={es ? "es" : "en"}>
         <Header serviceId={id} paths={entry.paths} es={es} />
-        <article
-          className={
-            "journal title-" + id + (guide ? " reading-room" : " service-page")
-          }
-        >
+        <article className={"journal title-" + id + " service-page"}>
           <div className="crumb">
             <a href={es ? "/es" : "/"}>Dasyl Suman</a>
             <span>/</span>
-            <a href={(es ? "/es" : "/") + (guide ? "#guides" : "#services")}>
-              {guide
-                ? es
-                  ? "Guías"
-                  : "Guides"
-                : es
-                  ? "Servicios"
-                  : "Services"}
+            <a href={(es ? "/es" : "/") + "#services"}>
+              {es ? "Servicios" : "Services"}
             </a>
             <span>/</span>
-            {guide ? guideNames[id][l] : serviceNames[id][l]}
+            {serviceNames[id][l]}
           </div>
-          {guide ? <Article es={es} id={id} /> : <Service es={es} id={id} />}
+          <Service es={es} id={id} />
         </article>
         <Contact es={es} />
       </main>
@@ -148,90 +122,10 @@ function Service({ es, id }: Local) {
           ))}
         </div>
       </section>
-      <a className="aside-guide" href={guides[id].paths[l]}>
-        <Book es={es} id={id} />
-        <div>
-          <span>
-            {es
-              ? "Guía y lista para imprimir"
-              : "Guide and printable checklist"}
-          </span>
-          <h2>{guideNames[id][l]}</h2>
-          <b>{es ? "Leer la guía" : "Read guide"}</b>
-        </div>
-      </a>
       <div className="end-commission">
         <h2>{es ? "Trabajemos juntos." : "Have a project in mind?"}</h2>
         <Commission id={id}>{s.invitation[l]}</Commission>
       </div>
-    </>
-  );
-}
-function Article({ es, id }: Local) {
-  const l = es ? 1 : 0,
-    n = notes[id],
-    p = projects.find((p) => p.slug === n.example)!;
-  const next = (id + 1) % guides.length;
-  return (
-    <>
-      <div className="read-title">
-        <div>
-          <h1>{guideNames[id][l]}</h1>
-          <p>{n.lead[l]}</p>
-          <div className="byline">
-            <a href={(es ? "/es" : "/") + "#about"}>
-              {es ? "Por" : "By"} Dasyl Suman
-            </a>
-            <a href="#list">{es ? "Ir a la lista" : "Skip to checklist"}</a>
-          </div>
-        </div>
-        <div className="hero-book">
-          <Book id={id} es={es} />
-        </div>
-      </div>
-      <div className="columns">
-        <div className="article-visual">
-          <a href={workPath(n.example, es)} data-project={n.example}>
-            <div className="cover">
-              <img
-                {...photoProps(n.exampleImage, "(max-width: 760px) 90vw, 39vw")}
-                alt={n.caption[l]}
-                loading="lazy"
-              />
-            </div>
-            <p>{n.caption[l]}</p>
-            <b>
-              {es ? "Ver proyecto" : "View project"} · {p.name}
-            </b>
-          </a>
-        </div>
-        <div className="reading-text">
-          {n.chapters.map(([h, b]) => (
-            <section key={h[0]}>
-              <h2>{h[l]}</h2>
-              <p>{b[l]}</p>
-            </section>
-          ))}
-          <section className="worked">
-            <h2>{es ? "Ejemplo de brief" : "Example brief"}</h2>
-            <blockquote>{n.sample[l]}</blockquote>
-          </section>
-          <div id="list">
-            <Checklist es={es} tasks={n.tasks} id={id} />
-          </div>
-        </div>
-      </div>
-      <div className="end-commission">
-        <div>
-          <a href={services[id].paths[l]}>{serviceNames[id][l]}</a>
-          <h2>{es ? "Tu proyecto" : "Your project"}</h2>
-        </div>
-        <Commission id={id}>{commissions[id].invitation[l]}</Commission>
-      </div>
-      <a className="next-guide" href={guides[next].paths[l]}>
-        <span>{es ? "Siguiente guía" : "Next guide"}</span>
-        <strong>{guideNames[next][l]}</strong>
-      </a>
     </>
   );
 }

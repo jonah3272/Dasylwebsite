@@ -1,118 +1,134 @@
 "use client";
-import { useState, useRef, useEffect, type CSSProperties } from "react";
-import { ArrowUpRight, MoveHorizontal } from "lucide-react";
+import { useState, useRef, useEffect } from "react";
+import { ArrowUpRight, ZoomIn, ZoomOut } from "lucide-react";
 import { projects, photoProps } from "./projects";
-import { quietMode, useScrollScene, limit, ease } from "./Motion";
+import { useScrollScene, ease } from "./Motion";
+
 const frames = [
   {
     title: ["Identity", "Identidad"],
     shots: ["amazu-plum", "frutiva"],
+    focus: ["50% 40%", "48% 48%"],
     captions: [
       [
-        "For international shelves, I paired fine serifs with a single sprig of açaí to signal the fruit’s origin.",
-        "Para el mercado internacional, combiné letras con serifas finas y una rama de açaí que evoca su origen.",
+        "I paired soft serifs with a sprig of açaí. The line beneath the name tells buyers where the fruit comes from.",
+        "Una ramita de açaí corona las letras con serifas suaves. Debajo del nombre, destaqué el origen boliviano.",
       ],
       [
-        "For açaí shops in Bolivia, I drew a bolder wordmark you can read from across the street. Three berries dot the i.",
-        "Para las tiendas de açaí en Bolivia, elegí letras gruesas que se leen desde la otra acera. Tres bayas forman el punto de la i.",
+        "I drew a name you can read from across the street. Three pink berries dot the i.",
+        "Dibujé letras que se leen desde la otra vereda. Tres frutos rosados forman el punto de la i.",
       ],
     ],
   },
   {
-    title: ["Packaging", "Envases"],
+    title: ["Cups", "Vasos"],
     shots: ["amazu-cup", "frutiva-hand"],
+    focus: ["50% 52%", "50% 63%"],
     captions: [
       [
-        "Plum and gold wrap around the cup. The botanical drawing rewards a closer look.",
-        "El ciruela y el dorado envuelven el vaso. De cerca, se descubre el detalle de la ilustración botánica.",
+        "Fine gold leaves wrap around a plum cup. As you turn it, the illustration unfolds.",
+        "Sobre el fondo ciruela, las hojas doradas se descubren al girar el vaso.",
       ],
       [
-        "A clear cup puts the fruit on display. The white lettering stays legible against the deep purple açaí.",
-        "En un vaso transparente, la fruta es la protagonista. Las letras blancas resaltan sobre el morado intenso del açaí.",
+        "The clear cup lets the fruit supply the color. I stacked the white lettering to keep it legible on the narrow base.",
+        "Dejé que el açaí pusiera el color. Apilé las letras blancas para que se lean incluso donde el vaso se angosta.",
       ],
     ],
   },
   {
-    title: ["Takeaway", "Para llevar"],
+    title: ["Bags", "Bolsas"],
     shots: ["amazu-bag", "frutiva-bag"],
+    focus: ["57% 64%", "50% 61%"],
     captions: [
       [
-        "On the olive bag, the berry emblem stands alone. The leaf pattern moves inside, onto the tissue paper.",
-        "En la bolsa verde oliva, el emblema de las bayas va solo. El patrón de hojas pasa al papel de seda del interior.",
+        "I carried the leaf drawing from the cup to the olive bag. It appears again as a print on the tissue inside.",
+        "Llevé las hojas del vaso a la bolsa verde oliva y las repetí en el papel de seda del interior.",
       ],
       [
-        "The name takes up the whole front of the bag. The same hot pink berries travel from the storefront to the street.",
-        "El nombre ocupa todo el frente de la bolsa. Las mismas bayas fucsias pasan de la fachada a la calle.",
+        "The name spans the front in purple. The three berries from the logo reappear at the bottom, large enough to spot in a crowd.",
+        "El nombre ocupa el frente en morado. En la esquina, amplié los tres frutos del logo para reconocer la bolsa a distancia.",
       ],
     ],
   },
 ];
-const brands = projects.slice(0, 2);
+const brands = ["amazu", "frutiva"].map((slug) =>
+  projects.find((p) => p.slug === slug)!,
+);
+
 export function Duet({ es }: { es: boolean }) {
   const l = es ? 1 : 0;
   const wrap = useRef<HTMLElement>(null);
-  const [at, show] = useState(0),
-    [split, move] = useState(50);
-  const [running, run] = useState(false);
+  const [at, show] = useState(0);
+  const [auto, run] = useState(false);
   const [manual, takeOver] = useState(false);
-  useScrollScene(wrap, (el, r, h, quiet) => {
-    const progress = limit((h - r.top) / (h + r.height));
-    el.style.setProperty("--pass", quiet ? "0" : String(0.5 - progress));
-    el.style.setProperty(
-      "--arrive",
-      quiet
-        ? "0"
-        : String(1 - ease((h - r.top) / (Math.min(h, r.height) * 0.5))),
-    );
-  });
+  const [close, zoom] = useState(false);
+  const scene = frames[at];
+  useScrollScene(
+    wrap,
+    (el, r, h, quiet) => {
+      const visible = r.top < h * 0.76 && r.bottom > h * 0.22;
+      el.style.setProperty(
+        "--arrive",
+        quiet
+          ? "0"
+          : String(1 - ease((h - r.top) / (Math.min(h, r.height) * 0.48))),
+      );
+      run(visible && !quiet && !document.hidden);
+      if (r.bottom < 0 || r.top > h) {
+        takeOver(false);
+        zoom(false);
+      }
+    },
+    "measure",
+  );
   useEffect(() => {
-    let seen = false;
-    const check = () => run(seen && !document.hidden && !quietMode());
-    const io = new IntersectionObserver(
-      ([entry]) => {
-        seen = entry.isIntersecting;
-        check();
-        if (!seen) takeOver(false);
-      },
-      { threshold: 0.2 },
-    );
-    io.observe(wrap.current!);
-    document.addEventListener("visibilitychange", check);
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
-    reduced.addEventListener("change", check);
-    return () => {
-      io.disconnect();
-      document.removeEventListener("visibilitychange", check);
-      reduced.removeEventListener("change", check);
-    };
-  }, []);
-  useEffect(() => {
-    if (!running || manual) return;
-    const timer = window.setTimeout(
+    if (!auto || manual) return;
+    const next = window.setTimeout(
       () => show((i) => (i + 1) % frames.length),
       7800,
     );
-    return () => clearTimeout(timer);
-  }, [running, manual, at]);
-  const scene = frames[at];
+    return () => clearTimeout(next);
+  }, [at, auto, manual]);
+  const zoomLabel = close
+    ? es
+      ? "Vista general"
+      : "Full view"
+    : es
+      ? "Ver detalles"
+      : "See details";
+  function inspect() {
+    takeOver(true);
+    zoom(!close);
+  }
   return (
     <section
       id="origins"
       aria-labelledby="origins-title"
       ref={wrap}
       className="duet"
-      data-auto={running && !manual}
+      data-auto={auto && !manual}
       data-frame={at}
+      data-detail={close}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") zoom(false);
+      }}
     >
       <div className="duet-heading">
-        <h2 id="origins-title">
-          {es ? "Una fruta." : "One fruit."}{" "}
-          <em>{es ? "Dos marcas." : "Two brands."}</em>
-        </h2>
+        <div>
+          <h2 id="origins-title">
+            {es ? "Una fruta." : "One fruit."}{" "}
+            <em>{es ? "Dos marcas." : "Two brands."}</em>
+          </h2>
+          <p>
+            {es
+              ? "Diseñé dos identidades para el açaí boliviano. Amazu se dirige al mercado internacional y Frutiva, al público local."
+              : "The same Bolivian açaí needed two identities. I designed Amazu for export and Frutiva for local shops."}
+          </p>
+        </div>
         <div
           className="steps"
           role="group"
-          aria-label={es ? "Comparar aplicaciones" : "Compare applications"}
+          aria-label={es ? "Comparar diseños" : "Compare designs"}
         >
           {frames.map((f, i) => (
             <button
@@ -122,30 +138,36 @@ export function Duet({ es }: { es: boolean }) {
               onClick={() => {
                 takeOver(true);
                 show(i);
-                move(50);
               }}
             >
               {f.title[l]}
-              <i key={at + "-" + running} />
+              <i key={at + "-" + auto} />
             </button>
           ))}
         </div>
       </div>
-      <div
-        className="duet-stage"
-        style={{ "--share": split + "%", "--split": split } as CSSProperties}
-      >
+      <div className="duet-stage">
         {brands.map((p, i) => (
-          <a
+          <button
+            type="button"
             className="duet-panel"
             key={p.slug}
-            data-project={p.slug}
-            href={(es ? "/es" : "") + "/work/" + p.slug}
-            aria-label={(es ? "Ver proyecto " : "View project ") + p.name}
+            onClick={inspect}
+            aria-pressed={close}
+            aria-label={
+              p.name +
+              " · " +
+              zoomLabel +
+              (es
+                ? close
+                  ? " de ambas marcas"
+                  : " en ambas marcas"
+                : " for both brands")
+            }
           >
-            <div className="duet-visual">
+            <span className="duet-visual">
               {frames.map((frame, j) => (
-                <div
+                <span
                   key={j}
                   className={
                     "exposure shot-" + j + (at === j ? " visible" : "")
@@ -155,51 +177,42 @@ export function Duet({ es }: { es: boolean }) {
                     <img
                       className="backplate"
                       {...photoProps(i ? "frutiva-texture" : "amazu-berry")}
-                      loading="lazy"
                       alt=""
+                      loading="lazy"
                     />
                   )}
                   <img
                     className="duet-object"
                     {...photoProps(
                       frame.shots[i],
-                      "(max-width: 620px) 65vw, 55vw",
+                      "(max-width:620px) 97vw,55vw",
                     )}
-                    alt=""
+                    style={{ transformOrigin: frame.focus[i] }}
+                    alt={
+                      at === j
+                        ? p.images.find(
+                            (photo) => photo[0] === frame.shots[i],
+                          )?.[l + 1] || p.alt[l]
+                        : ""
+                    }
                     loading="lazy"
                   />
-                </div>
+                </span>
               ))}
-            </div>
-            <div className="strip-colors">
+            </span>
+            <span className="strip-colors">
               {p.palette.map((color) => (
                 <i key={color} style={{ background: color }} />
               ))}
-            </div>
-          </a>
+            </span>
+            {i === 1 && (
+              <span className="detail-hint">
+                {close ? <ZoomOut size={17} /> : <ZoomIn size={17} />}{" "}
+                {zoomLabel}
+              </span>
+            )}
+          </button>
         ))}
-        <label className="seam">
-          <span>
-            <MoveHorizontal size={21} />
-          </span>
-          <input
-            type="range"
-            min="33"
-            max="67"
-            aria-label={
-              es ? "Comparar Amazu y Frutiva" : "Compare Amazu and Frutiva"
-            }
-            aria-valuetext={
-              "Amazu " + split + "%, Frutiva " + (100 - split) + "%"
-            }
-            value={split}
-            onPointerDown={() => takeOver(true)}
-            onChange={(e) => {
-              move(+e.target.value);
-              takeOver(true);
-            }}
-          />
-        </label>
       </div>
       <div className="duet-captions">
         {brands.map((p, i) => (
@@ -209,7 +222,7 @@ export function Duet({ es }: { es: boolean }) {
               href={(es ? "/es" : "") + "/work/" + p.slug}
             >
               {p.name}
-              <ArrowUpRight size={20} strokeWidth={1.7} />
+              <ArrowUpRight size={20} strokeWidth={1.65} />
             </a>
             <p key={at}>{scene.captions[i][l]}</p>
           </div>

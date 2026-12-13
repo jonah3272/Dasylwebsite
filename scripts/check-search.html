@@ -11,17 +11,17 @@ const button=document.getElementById('run'),report=document.getElementById('repo
 async function test(){
  button.disabled=true;issues.innerText="";let broken=0,processed=0;
  const check=(test,issue)=>{if(!test){broken++;issues.textContent+=issue+"\n";}};
- const robots=await (await fetch('/robots.txt')).text();
+ const robots=await (await fetch('/robots.txt',{cache:'no-store'})).text();
  check(robots.includes("Sitemap: "+origin+"/sitemap.xml"),"Missing sitemap reference in robots");
- const xml=new DOMParser().parseFromString(await(await fetch('/sitemap.xml')).text(),"application/xml");
+ const xml=new DOMParser().parseFromString(await(await fetch('/sitemap.xml', {cache:'no-store'})).text(),"application/xml");
  const entries=[...xml.getElementsByTagNameNS("*","url")];
  const urls=entries.map(e=>e.firstElementChild.textContent);
  const images=new Set([...xml.getElementsByTagNameNS("http://www.google.com/schemas/sitemap-image/1.1","loc")].map(e=>e.textContent));
  const titles=new Set(),descs=new Set(),links=new Map(),targets=new Map(),inbound=new Set();
- check(urls.length===34&&new Set(urls).size===34,"Expected 34 distinct canonical URLs. Found "+urls.length);
+ check(urls.length===28&&new Set(urls).size===28,"Expected 28 distinct canonical URLs. Found "+urls.length);
  async function page(url){
  const path=new URL(url).pathname;
- const response=await fetch(path,{redirect:"manual"});
+ const response=await fetch(path,{redirect:"manual",cache:"no-store"});
  check(response.status===200,path+" status "+response.status);
  check(!/noindex/i.test(response.headers.get("x-robots-tag")||""),path+" HTTP noindex");
  const html=await response.text();
@@ -51,7 +51,7 @@ async function test(){
  if(preview)images.add(preview);
  const ld=$('script[type="application/ld+json"]');
  const graph=ld?JSON.parse(ld.textContent)["@graph"]:[];
- const expected=path.includes("/work/")?"CreativeWork":/\/(services|servicios)\//.test(path)?"Service":/\/(guides|guias)\//.test(path)?"Article":"CollectionPage";
+ const expected=path.includes("/work/")?"CreativeWork":/\/(services|servicios)\//.test(path)?"Service":"CollectionPage";
  check(graph.some(n=>n["@type"]===expected&&n.url===url),path+" missing "+expected);
  check(graph.some(n=>n["@type"]==="Person")&&(expected==="CollectionPage"||graph.some(n=>n["@type"]==="BreadcrumbList")),path+" incomplete graph");
  check($('meta[property="og:url"]')?.content===url && $('meta[property="og:image"]')?.content && $('meta[name="twitter:card"]')?.content==="summary_large_image",path+" social metadata");
@@ -70,6 +70,10 @@ async function test(){
   check(inbound.has(url),url+" orphan");
  }
  for(const [path,{anchors}] of targets)for(const u of anchors)if(u.hash)check(targets.get(u.pathname)?.ids.has(u.hash.slice(1)),path+" broken anchor "+u.pathname+u.hash);
+ for (const [oldPath,service] of [["/guides/brand-design-brief","/services/brand-identity"],["/guides/packaging-design-checklist","/services/packaging-design"],["/guides/social-media-product-launch","/services/social-media-design"],["/es/guias/brief-de-marca","/es/servicios/identidad-visual"],["/es/guias/antes-de-imprimir-etiquetas","/es/servicios/diseno-de-packaging"],["/es/guias/lanzamiento-en-redes-sociales","/es/servicios/diseno-para-redes-sociales"]]){
+   const response=await fetch(oldPath);
+   check(response.ok&&response.redirected&&new URL(response.url).pathname===service,"Wrong redirect "+oldPath);
+ }
  const allImages=[...images];
  for(let i=0;i<allImages.length;i+=6)await Promise.all(allImages.slice(i,i+6).map(async src=>{
  const response=await fetch(new URL(src).pathname,{method:"HEAD"});check(response.ok&&response.headers.get('content-type')?.startsWith('image/'),"Image not found "+src);

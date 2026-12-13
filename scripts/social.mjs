@@ -3,7 +3,8 @@
 import sharp from "sharp";
 import { mkdir, readFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import { services, guides } from "../app/directory.ts";
+import { render } from "../public/flower.mjs";
+import { services } from "../app/directory.ts";
 const photos = JSON.parse(await readFile("app/photographs.json", "utf8"));
 const fontfile = resolve("public/type/inter-tight.woff2");
 const ink = "#10110f",
@@ -72,18 +73,6 @@ const headlines = [
     ["Social media", "design"],
     ["Diseño para", "redes"],
   ],
-  [
-    ["How to write", "a brand brief"],
-    ["Cómo hacer un", "brief de marca"],
-  ],
-  [
-    ["Before you", "print the label"],
-    ["Antes de imprimir", "la etiqueta"],
-  ],
-  [
-    ["A launch in", "three posts"],
-    ["Un lanzamiento", "en tres posts"],
-  ],
 ];
 for (const l of [0, 1]) {
   const add = async (str, size, width, left, top, heavy = true) => ({
@@ -114,7 +103,7 @@ for (const l of [0, 1]) {
       false,
     ),
   ]);
-  for (const [i, entry] of [...services, ...guides].entries()) {
+  for (const [i, entry] of services.entries()) {
     const [one, two] = headlines[i][l];
     const picture = entry.picture;
     const image = await sharp(
@@ -139,13 +128,7 @@ for (const l of [0, 1]) {
       await add(one, fontSize, 435, 42, 305 - Math.floor(fontSize * 0.97)),
       await add(two, fontSize, 435, 42, 318),
       await add(
-        i < 3
-          ? l
-            ? "Servicios de diseño"
-            : "Design services"
-          : l
-            ? "Guías de diseño"
-            : "Studio guides",
+        l ? "Servicios de diseño" : "Design services",
         32,
         400,
         44,
@@ -154,4 +137,32 @@ for (const l of [0, 1]) {
       ),
     ]);
   }
+}
+
+// Produce the material selector and no-worker art from the same renderer.
+for (let id = 0; id <= 3; id++) {
+  const w = 1080;
+  const model = id
+    ? sharp(
+        Buffer.from(
+          render({ width: w, id, time: 2.31, x: 0.34, y: -0.29, z: 0.32 }),
+        ),
+        { raw: { width: w, height: w, channels: 4 } },
+      )
+    : sharp("public/bloom-hd.webp");
+  const frame = await model
+    .resize(w, w, { fit: "contain", background: "#00000000" })
+    .png()
+    .toBuffer();
+  if (id)
+    await sharp(frame)
+      .webp({ quality: 94 })
+      .toFile(output + "/finish-" + id + ".webp");
+  const backgrounds = ["#d6ddf1", "#324d0e", "#5fbce9", "#b4a2ff"];
+  await sharp(frame)
+    .extract({ width: 180, height: 180, left: 465, top: 112 })
+    .flatten({ background: backgrounds[id] })
+    .resize(136, 136)
+    .webp({ quality: 94 })
+    .toFile(output + "/material-" + id + ".webp");
 }

@@ -2,6 +2,22 @@ import handler from "vinext/server/fetch-handler";
 import { runWithConnectorBinding } from "../lib/connector-context";
 import type { ConnectorBinding } from "../lib/connector-contract.mjs";
 
+// Previously shared links now lead to the corresponding commission.
+const legacy = new Map([
+  ["/guides/brand-design-brief", "/services/brand-identity"],
+  ["/guides/packaging-design-checklist", "/services/packaging-design"],
+  ["/guides/social-media-product-launch", "/services/social-media-design"],
+  ["/es/guias/brief-de-marca", "/es/servicios/identidad-visual"],
+  [
+    "/es/guias/antes-de-imprimir-etiquetas",
+    "/es/servicios/diseno-de-packaging",
+  ],
+  [
+    "/es/guias/lanzamiento-en-redes-sociales",
+    "/es/servicios/diseno-para-redes-sociales",
+  ],
+]);
+
 const worker = {
   fetch(
     request: Request,
@@ -9,9 +25,13 @@ const worker = {
     ctx: ExecutionContext<{ CONNECTORS?: ConnectorBinding }>,
   ) {
     if (request.method === "GET" || request.method === "HEAD") {
-      const lang = /^\/es(?:\/|$)/.test(new URL(request.url).pathname)
-        ? "es"
-        : "en";
+      const url = new URL(request.url);
+      const to = legacy.get(url.pathname.replace(/\/$/, ""));
+      if (to) {
+        url.pathname = to;
+        return Response.redirect(url.toString(), 308);
+      }
+      const lang = /^\/es(?:\/|$)/.test(url.pathname) ? "es" : "en";
       request = new Request(request);
       request.headers.set("x-portfolio-language", lang);
     }

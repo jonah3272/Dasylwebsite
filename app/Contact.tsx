@@ -9,7 +9,7 @@ const whatsapp = "https://wa.me/59177014779";
 import { categories, thumbnail, projects } from "./projects";
 import { offers, Services } from "./Services";
 
-import { serviceNames, services, guides, guideNames } from "./directory";
+import { serviceNames, services, workPath } from "./directory";
 import { useBrief, ReferenceList } from "./Brief";
 
 export function Contact({
@@ -332,10 +332,10 @@ export function Contact({
             ))}
           </div>
           <div>
-            <h3>{es ? "Guías" : "Guides"}</h3>
-            {guides.map((g, i) => (
-              <a key={g.picture} href={g.paths[es ? 1 : 0]}>
-                {guideNames[i][es ? 1 : 0]}
+            <h3>{es ? "Proyectos destacados" : "Selected projects"}</h3>
+            {projects.slice(0, 3).map((p) => (
+              <a key={p.slug} data-project={p.slug} href={workPath(p.slug, es)}>
+                {p.name}
               </a>
             ))}
           </div>

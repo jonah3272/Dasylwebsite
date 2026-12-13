@@ -1,10 +1,9 @@
 "use client";
 import { useEffect, useState, useRef, type CSSProperties } from "react";
 import { useBrief } from "./Brief";
-import { guideNames, workPath, type Pair } from "./directory";
+import { workPath } from "./directory";
 import { projects, photoProps } from "./projects";
 import { useScrollScene, limit, quietMode, motionPreference } from "./Motion";
-import { Check } from "lucide-react";
 
 export function Commission({
   id,
@@ -157,107 +156,5 @@ export function PrintRack({ es, prints }: { es: boolean; prints: string[][] }) {
         </div>
       </div>
     </div>
-  );
-}
-
-export function Checklist({
-  es,
-  id,
-  tasks,
-}: {
-  es: boolean;
-  id: number;
-  tasks: Pair[];
-}) {
-  const [done, tick] = useState<number[]>([]),
-    [state, report] = useState("");
-  const l = es ? 1 : 0;
-  const key = "ds-checklist-" + id;
-  const text = [
-    guideNames[id][l],
-    "Dasyl Suman",
-    ...tasks.map((t, i) => (done.includes(i) ? "[x] " : "[ ] ") + t[l]),
-  ].join("\n");
-  useEffect(() => {
-    try {
-      const saved = JSON.parse(sessionStorage.getItem(key) || "[]");
-      if (Array.isArray(saved))
-        tick(tasks.map((_, i) => i).filter((i) => saved.includes(i)));
-    } catch {}
-  }, [key, tasks]);
-  function update(ids: number[]) {
-    tick(ids);
-    report("");
-    try {
-      sessionStorage.setItem(key, JSON.stringify(ids));
-    } catch {}
-  }
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(text);
-      report("copied");
-    } catch {
-      report("manual");
-    }
-  }
-  return (
-    <section className="task-paper">
-      <div className="task-status">
-        <h2>{es ? "Lista de control" : "Checklist"}</h2>
-        <span aria-live="polite">
-          {done.length} / {tasks.length}
-        </span>
-      </div>
-      <div className="task-rule">
-        <i
-          style={{ transform: "scaleX(" + done.length / tasks.length + ")" }}
-        />
-      </div>
-      {tasks.map((t, i) => (
-        <label key={i}>
-          <input
-            type="checkbox"
-            checked={done.includes(i)}
-            onChange={() =>
-              update(
-                done.includes(i) ? done.filter((n) => n !== i) : [...done, i],
-              )
-            }
-          />
-          <span>
-            <Check size={17} />
-          </span>
-          {t[l]}
-        </label>
-      ))}
-      <div className="task-actions">
-        <button onClick={copy}>
-          {state === "copied"
-            ? es
-              ? "Lista copiada"
-              : "List copied"
-            : es
-              ? "Copiar lista"
-              : "Copy list"}
-        </button>
-        <button onClick={() => window.print()}>
-          {es ? "Imprimir guía" : "Print guide"}
-        </button>
-        {done.length > 0 && (
-          <button onClick={() => update([])}>
-            {es ? "Reiniciar" : "Reset"}
-          </button>
-        )}
-      </div>
-      {state === "manual" && (
-        <textarea
-          readOnly
-          aria-label={es ? "Copia la lista" : "Copy the checklist"}
-          rows={8}
-          onFocus={(e) => e.currentTarget.select()}
-          value={text}
-        />
-      )}
-    </section>
   );
 }

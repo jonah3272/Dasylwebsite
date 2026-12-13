@@ -10,6 +10,7 @@ import {
 } from "./Motion";
 import { softwareGlass } from "./SoftwareGlass";
 import { Spin, pose as spinPose } from "./Spin";
+import { surfaces } from "./Surfaces";
 import { bindBloom } from "./BloomInput";
 import { RotateCcw } from "lucide-react";
 
@@ -42,9 +43,11 @@ const names = [
 export function Sculpture({
   studio,
   es = false,
+  material,
   onForm,
 }: {
   es?: boolean;
+  material?: MutableRefObject<number>;
   studio?: MutableRefObject<Studio>;
   onForm?: (i: number) => void;
 }) {
@@ -73,6 +76,9 @@ export function Sculpture({
   useEffect(() => {
     const el = host.current!;
     const spin = new Spin();
+    const layer = hero ? surfaces(el) : null;
+    let energy = 0,
+      materialTime = 0;
     const detach = grip.current ? bindBloom(grip.current, spin, resume) : null;
     const canvas = el.querySelector("canvas")!;
     const fallbackEl = el.querySelector<HTMLElement>(".offline")!;
@@ -197,7 +203,8 @@ export function Sculpture({
         ? clock * 0.366 + 0.062 * Math.sin(clock * 1.13)
         : clock * 0.74 + 0.14 * Math.sin(clock * 0.71);
       const az = 0.45 + roll + scroll * 1.48 + twist;
-      if (gl || cpu) {
+      const selected = material?.current || 0;
+      if (gl || cpu || selected) {
         const rotated = spin.moving
           ? spinPose(spin.rotation, ax, ay, az)
           : null;
@@ -209,11 +216,32 @@ export function Sculpture({
           color[i] += (next - color[i]) * blend;
           if (Math.abs(next - color[i]) < 0.002) color[i] = next;
         }
-        if (gl) {
-          gl.draw(t, pitch, swivel, bank, form, color, local);
-          ready();
-        } else cpu?.draw(t, pitch, swivel, bank, form, color, size, local, az);
+        energy +=
+          ((spin.held ? 1 : 0) - energy) *
+          (1 - Math.exp(-dt * (spin.held ? 8 : 2.5)));
+        materialTime += dt * (calm ? 0.4 : 1);
+        if (selected && layer) {
+          layer.draw(
+            selected,
+            materialTime,
+            pitch,
+            swivel,
+            bank,
+            size,
+            az,
+            energy,
+            spin.moving ? spin.css() : "",
+          );
+        } else {
+          layer?.chrome();
+          if (gl) {
+            gl.draw(t, pitch, swivel, bank, form, color, local);
+            ready();
+          } else
+            cpu?.draw(t, pitch, swivel, bank, form, color, size, local, az);
+        }
       } else {
+        layer?.chrome();
         // Continuous fallback roll runs on the compositor. Only update the
         // outer transform for scroll and pointer movement.
         const offset = hero
@@ -247,6 +275,7 @@ export function Sculpture({
       }
       if (
         gl ||
+        material ||
         cpu ||
         spin.moving ||
         !hero ||
@@ -308,6 +337,7 @@ export function Sculpture({
     motionPreference().addEventListener("change", preference);
     return () => {
       detach?.();
+      layer?.dispose();
       wake.current = null;
       cancelAnimationFrame(frame);
       gl?.dispose();
@@ -319,7 +349,7 @@ export function Sculpture({
       document.removeEventListener("visibilitychange", visibility);
       motionPreference().removeEventListener("change", preference);
     };
-  }, [hero, studio, onForm]);
+  }, [hero, studio, onForm, material]);
   return (
     <>
       <div className="object" ref={host} aria-hidden="true">
@@ -338,6 +368,12 @@ export function Sculpture({
         </div>
         <canvas className="hardware" width="560" height="560" />
         <canvas className="software" width="1" height="1" />
+        {hero && (
+          <>
+            <canvas className="organic" width="1" height="1" />
+            <img alt="" className="swatch-fallback" />
+          </>
+        )}
       </div>
       {hero && (
         <button

@@ -22,18 +22,22 @@ Run the migration once for a fresh database. The local server prints its address
 - `app/projects.ts` contains project descriptions, palettes and image references in English and Spanish. The default language is English.
 - `app/photographs.json` stores dimensions and file types for the artwork in `public/work`. Wide images use a second export with a `-960.webp` suffix.
 - `app/Sculpture.tsx` and `app/glass.ts` animate the chrome artwork. `app/SoftwareGlass.ts` and `public/chrome-worker.js` render the mesh in a background worker on browsers without WebGL.
+- `app/Poster.tsx` handles the finish selector. `app/Surfaces.ts` reuses the sculpture’s rotation and controls to animate a meadow, water or particles with `public/flower.mjs`. The build uses the same renderer for swatches and fallback images.
+- `app/Duet.tsx` presents Amazu and Frutiva in pairs. Each frame specifies two photos, their zoom centers and bilingual captions.
 - `app/Studio.tsx` contains the profile, working process and photo strip. `app/Services.tsx` controls the service picker and artwork animation.
-- `app/Seo.tsx` defines the site origin, canonical links and structured data. The image sitemap contains paired English and Spanish URLs for both homepages, ten projects, three services and three client guides.
-- `app/directory.ts` pairs localized paths across languages. Edit `app/commissions.ts` for service details and `app/notes.ts` for the guides.
+- `app/Seo.tsx` defines the site origin, canonical links and structured data. The image sitemap contains paired English and Spanish URLs for both homepages, ten projects and three services.
+- `app/directory.ts` pairs localized paths across languages. Edit `app/commissions.ts` for service details. The worker redirects retired guide URLs to the corresponding services.
 - Development and production builds run `scripts/social.mjs` with the Sharp version in the lockfile. The generated 1200 × 630 JPEGs in `public/cards` are rebuildable and excluded from version control. Each case study uses its own artwork when shared.
 
-## Search checks
+## Motion and search checks
 
-To test the local server, copy `scripts/check-search.html` to `public/check-search.html` temporarily, open `/check-search.html` in your local preview and run the checks. Remove the temporary copy before deploying. The check inspects HTML before hydration, robots.txt, sitemap entries, canonical and language links, structured data, image responses, internal links, fragment targets and 404 responses. It expects 34 public URLs. Update the count when adding translations or pages.
+Run `node --experimental-strip-types --test scripts/check-spin.mjs scripts/check-materials.mjs` to exercise gesture handling, inertia, changes of pose and material rendering.
+
+To test the local server, copy `scripts/check-search.html` to `public/check-search.html` temporarily, open `/check-search.html` in your local preview and run the checks. Remove the temporary copy before deploying. The check inspects HTML before hydration, robots.txt, sitemap entries, canonical and language links, structured data, image responses, internal links, fragment targets and 404 responses. It expects 28 public URLs and six redirects. Update the count when adding translations or pages.
 
 ## Inquiries and hosting
 
-The worker accepts project briefs at `POST /api/inquiries` and writes them to the D1 binding `DB`. It does not send email automatically. The email and WhatsApp links are separate direct contact options. Service choices, saved portfolio references archive preferences and guide checklist progress persist in the visitor’s tab. Saved project names are included along with links when a visitor submits a brief.
+The worker accepts project briefs at `POST /api/inquiries` and writes them to the D1 binding `DB`. It does not send email automatically. The email and WhatsApp links are separate direct contact options. Service choices, saved portfolio references, archive preferences and the selected flower material persist in the visitor’s tab. Saved project names are included along with links when a visitor submits a brief.
 
 The hosted portfolio runs on ChatGPT Sites. This source copy excludes the production project identifier, submissions and local runtime data. A GitHub push does not update that deployment. Keep the database binding and migrations when deploying elsewhere and update the site origin if the domain changes.
 

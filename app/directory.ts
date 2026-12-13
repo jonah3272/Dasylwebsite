@@ -60,95 +60,11 @@ export const services: Entry[] = [
     ],
   },
 ];
-export const guides: Entry[] = [
-  {
-    paths: ["/guides/brand-design-brief", "/es/guias/brief-de-marca"],
-    title: [
-      "How to Write a Brand Design Brief | Dasyl Suman",
-      "Cómo hacer un brief de marca con un ejemplo | Dasyl Suman",
-    ],
-    description: [
-      "Write a useful design brief with an açaí branding example, questions about buyers and a practical checklist you can copy or print.",
-      "Prepara un brief de identidad visual con un ejemplo de dos marcas de açaí, preguntas para definir tu público y una lista que puedes copiar o imprimir.",
-    ],
-    picture: "frutiva",
-    alt: [
-      "Frutiva’s berry motif and stacked wordmark",
-      "Logotipo de Frutiva con tres bayas sobre la i",
-    ],
-  },
-  {
-    paths: [
-      "/guides/packaging-design-checklist",
-      "/es/guias/antes-de-imprimir-etiquetas",
-    ],
-    title: [
-      "Packaging Design Checklist for Your First Print Run | Dasyl Suman",
-      "Qué revisar antes de imprimir etiquetas | Dasyl Suman",
-    ],
-    description: [
-      "A practical packaging checklist covering dielines, label dimensions, product variants, artwork and a physical proof. Copy or print it for your next production run.",
-      "Del plano de corte a la prueba física, revisa las medidas, el material, las variedades y los archivos antes de imprimir los envases de tu producto.",
-    ],
-    picture: "epicurean-line",
-    alt: [
-      "Illustrated packaging across the Epicurean Andes range",
-      "Ilustración en la línea de envases de Epicurean Andes",
-    ],
-  },
-  {
-    paths: [
-      "/guides/social-media-product-launch",
-      "/es/guias/lanzamiento-en-redes-sociales",
-    ],
-    title: [
-      "How to Plan a Product Launch on Social Media | Dasyl Suman",
-      "Cómo lanzar un producto en redes sociales | Dasyl Suman",
-    ],
-    description: [
-      "Plan three posts for a product launch with a cold brew example. Map the photography, copy and formats you need before the shoot with a printable checklist.",
-      "Planifica tres publicaciones para presentar un producto en redes sociales. Usa el ejemplo de un café frío y una lista imprimible para preparar la sesión.",
-    ],
-    picture: "apego",
-    alt: [
-      "Apego cold brew campaign with workout and desk scenes",
-      "Campaña de café frío de Apego con escenas de deporte y trabajo",
-    ],
-  },
-];
 export function workPath(slug: string, es: boolean) {
   return (es ? "/es" : "") + "/work/" + slug;
 }
-export const guideNames: Pair[] = [
-  ["How to write a brand brief", "Cómo hacer un brief de marca"],
-  ["Before you print the label", "Antes de imprimir la etiqueta"],
-  ["A launch in three posts", "Un lanzamiento en tres publicaciones"],
-];
 export const serviceNames: Pair[] = [
   ["Brand identity", "Identidad visual"],
   ["Packaging design", "Diseño de envases"],
   ["Social media design", "Diseño para redes"],
-];
-export const covers = [
-  {
-    art: "amazu-berry",
-    paper: "#310e28",
-    ink: "#ffefdb",
-    shape: "amazu-plum",
-    mark: ["Brand brief", "Brief de marca"],
-  },
-  {
-    art: "epicurean-salt",
-    paper: "#f7bcb2",
-    ink: "#541524",
-    shape: "epicurean-tote",
-    mark: ["Print check", "Impresión"],
-  },
-  {
-    art: "colossus-sport",
-    paper: "#004c50",
-    ink: "#fffaa3",
-    shape: "colossus-pool",
-    mark: ["Launch", "Lanzamiento"],
-  },
 ];

@@ -1,13 +1,42 @@
 "use client";
-import { useRef } from "react";
+import { useRef, useState, useEffect } from "react";
 import { services } from "./directory";
 import { categories, thumbnail } from "./projects";
 import { Sculpture } from "./Sculpture";
 import { limit, useScrollScene } from "./Motion";
 import { ArrowDown } from "lucide-react";
 
+const materials = [
+  ["Chrome", "Cromo"],
+  ["Meadow", "Jardín"],
+  ["Water", "Agua"],
+  ["Particles", "Partículas"],
+];
 export function Poster({ es }: { es: boolean }) {
   const hero = useRef<HTMLDivElement>(null);
+  const material = useRef(0);
+  const [active, show] = useState(0);
+  useEffect(() => {
+    function restore() {
+      try {
+        const id = Number(sessionStorage.getItem("ds-finish"));
+        if (materials[id]) {
+          material.current = id;
+          show(id);
+        }
+      } catch {}
+    }
+    restore();
+    window.addEventListener("pageshow", restore);
+    return () => window.removeEventListener("pageshow", restore);
+  }, []);
+  function choose(id: number) {
+    material.current = id;
+    show(id);
+    try {
+      sessionStorage.setItem("ds-finish", String(id));
+    } catch {}
+  }
   useScrollScene(
     hero,
     (el, box, height, reduce) => {
@@ -17,7 +46,7 @@ export function Poster({ es }: { es: boolean }) {
     "measure",
   );
   return (
-    <div className="opening" ref={hero}>
+    <div className="opening" ref={hero} data-finish={active}>
       <div className="atmosphere" aria-hidden="true">
         <i />
         <i />
@@ -40,7 +69,26 @@ export function Poster({ es }: { es: boolean }) {
         </p>
       </div>
       <div className="chrome">
-        <Sculpture es={es} />
+        <Sculpture es={es} material={material} />
+      </div>
+      <div
+        className="samples"
+        role="group"
+        aria-label={es ? "Textura del logo" : "Logo texture"}
+      >
+        {materials.map((item, i) => (
+          <button
+            type="button"
+            key={item[0]}
+            onClick={() => choose(i)}
+            aria-pressed={active === i}
+          >
+            <i
+              style={{ backgroundImage: "url(/cards/material-" + i + ".webp)" }}
+            />
+            <span>{item[es ? 1 : 0]}</span>
+          </button>
+        ))}
       </div>
       <div className="base-line">
         <a href="#work">

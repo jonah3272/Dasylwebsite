@@ -31,7 +31,6 @@ export function Header({
     ["work", es ? "Proyectos" : "Work"],
     ["services", es ? "Servicios" : "Services"],
     ["about", es ? "Sobre mí" : "About"],
-    ["guides", es ? "Guías" : "Guides"],
     ["playground", "Playground"],
   ];
   useEffect(() => {

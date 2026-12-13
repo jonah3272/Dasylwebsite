@@ -27,7 +27,6 @@ import { Reel, WorkTile } from "./Showcase";
 import { useBrief, SimilarProject, SaveProject } from "./Brief";
 import { Header } from "./Header";
 import { services, serviceNames } from "./directory";
-import { Books } from "./Book";
 import { Duet } from "./Duet";
 import { Contact } from "./Contact";
 import { limit, ease, useScrollScene } from "./Motion";
@@ -86,9 +85,7 @@ function Work({ es }: Local) {
       !piece &&
       (nav?.type !== "navigate" ||
         (!list && filter === -1) ||
-        !["#about", "#guides", "#playground", "#services", "#contact"].includes(
-          hash,
-        ))
+        !["#about", "#playground", "#services", "#contact"].includes(hash))
     ) {
       returned.current = true;
       return;
@@ -184,7 +181,6 @@ export function Home({ es }: Local) {
       <Hero es={es} />
       <Work es={es} />
       <Profile es={es} />
-      <Books es={es} />
       <Playground es={es} />
       <Contact es={es} builder />
     </main>

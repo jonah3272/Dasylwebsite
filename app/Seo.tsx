@@ -8,9 +8,7 @@ import {
 } from "./projects";
 import {
   services,
-  guides,
   serviceNames,
-  guideNames,
   workPath,
   type Pair,
   type Entry,
@@ -121,19 +119,13 @@ export function projectEntry(p: Project): Entry {
     alt: p.alt,
   };
 }
-export const allEntries = [
-  home,
-  ...projects.map(projectEntry),
-  ...services,
-  ...guides,
-];
+export const allEntries = [home, ...projects.map(projectEntry), ...services];
 export function pageMeta(
   es: boolean,
   p?: Project,
   entry = p ? projectEntry(p) : home,
 ): Metadata {
-  const l = es ? 1 : 0,
-    guide = guides.includes(entry);
+  const l = es ? 1 : 0;
   const title = entry.title[l],
     description = entry.description[l],
     en = origin + entry.paths[0],
@@ -180,7 +172,7 @@ export function pageMeta(
     openGraph: {
       title,
       description,
-      type: guide ? "article" : "website",
+      type: "website",
       url,
       siteName: "Dasyl Suman",
       locale: es ? "es_BO" : "en_US",
@@ -218,7 +210,6 @@ export function Structured({
     title = entry.title[l],
     description = entry.description[l],
     service = services.indexOf(entry),
-    guide = guides.indexOf(entry),
     isHome = entry === home;
   const address = (e: Entry) => origin + e.paths[l],
     ref = (id: string) => ({ "@id": id }),
@@ -254,12 +245,7 @@ export function Structured({
     publisher: owner,
   };
   const name =
-    p?.name ??
-    (service >= 0
-      ? serviceNames[service][l]
-      : guide >= 0
-        ? guideNames[guide][l]
-        : "Dasyl Suman");
+    p?.name ?? (service >= 0 ? serviceNames[service][l] : "Dasyl Suman");
   const asset = (id: string, alt: string) => {
     const [width, height] = dimensions(id);
     return {
@@ -328,39 +314,24 @@ export function Structured({
       }
     : service >= 0
       ? offering(service)
-      : guide >= 0
-        ? {
-            "@type": "Article",
-            headline: name,
-            url,
-            description,
-            author: owner,
-            publisher: owner,
-            inLanguage: lang,
-            image: primary,
-            mainEntityOfPage: ref(page["@id"]),
-            about: ref(address(services[guide]) + "#main"),
-          }
-        : {
-            "@type": "ItemList",
-            name: es ? "Proyectos de diseño" : "Design projects",
-            numberOfItems: projects.length,
-            itemListElement: projects.map((project, i) => ({
-              "@type": "ListItem",
-              position: i + 1,
-              name: project.name,
-              url: origin + workPath(project.slug, es),
-            })),
-          };
+      : {
+          "@type": "ItemList",
+          name: es ? "Proyectos de diseño" : "Design projects",
+          numberOfItems: projects.length,
+          itemListElement: projects.map((project, i) => ({
+            "@type": "ListItem",
+            position: i + 1,
+            name: project.name,
+            url: origin + workPath(project.slug, es),
+          })),
+        };
   const graph = [
     website,
     person,
     page,
     { "@id": url + "#main", ...main },
     ...(isHome ? [] : [crumbs]),
-    ...(p ? p.categories : guide >= 0 ? [guide] : isHome ? [0, 1, 2] : []).map(
-      offering,
-    ),
+    ...(p ? p.categories : isHome ? [0, 1, 2] : []).map(offering),
   ];
   return (
     <script
