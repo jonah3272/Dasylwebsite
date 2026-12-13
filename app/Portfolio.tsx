@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import {
   AlignJustify,
+  ArrowDownRight,
+  ArrowUpRight,
   ChevronLeft,
   ChevronRight,
   Grid2X2,
@@ -22,11 +24,15 @@ import { Playground } from "./Sculpture";
 import { Poster } from "./Poster";
 import { Profile, DetailsSequence } from "./Studio";
 import { Reel, WorkTile } from "./Showcase";
+import { useBrief, SimilarProject, SaveProject } from "./Brief";
+import { useProjectFlight } from "./Flight";
+import { Duet } from "./Duet";
 import { Contact } from "./Contact";
 import { limit, ease, useScrollScene } from "./Motion";
 
 type Local = { es: boolean };
 function Header({ es, slug }: { es: boolean; slug?: string }) {
+  useProjectFlight();
   const [open, toggle] = useState(false);
   const root = es ? "/es" : "/";
   const url = slug ? "/work/" + slug : "";
@@ -130,13 +136,53 @@ function Hero({ es }: Local) {
 function Work({ es }: Local) {
   const [list, setList] = useState(false);
   const [filter, setFilter] = useState(-1);
+  const { saved } = useBrief();
+  const [restored, ready] = useState(false);
+  const returned = useRef(false);
+  useEffect(() => {
+    try {
+      const prefs = JSON.parse(sessionStorage.getItem("ds-archive") || "{}");
+      setList(prefs.list === true);
+      if ([-1, 0, 1, 2, 3].includes(prefs.filter)) {
+        setFilter(prefs.filter);
+      }
+    } catch {}
+    ready(true);
+  }, []);
+  useEffect(() => {
+    if (!restored) return;
+    if (filter === 3 && !saved.length) {
+      setFilter(-1);
+      return;
+    }
+    try {
+      sessionStorage.setItem("ds-archive", JSON.stringify({ list, filter }));
+    } catch {}
+  }, [filter, list, saved.length, restored]);
+  useEffect(() => {
+    if (!restored || returned.current || !location.hash.startsWith("#piece-"))
+      return;
+    const target = document.getElementById(location.hash.slice(1));
+    if (!target) {
+      setFilter(-1);
+      return;
+    }
+    const frame = requestAnimationFrame(() => {
+      returned.current = true;
+      target.scrollIntoView({ behavior: "instant", block: "center" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [restored, filter]);
   const l = es ? 1 : 0;
-  const shown = projects.filter(
-    (p) => filter < 0 || p.categories.includes(filter),
+  const shown = projects.filter((p) =>
+    filter === 3
+      ? saved.includes(p.slug)
+      : filter < 0 || p.categories.includes(filter),
   );
   return (
     <section id="work" className="work">
       <Reel es={es} />
+      <Duet es={es} />
       <div className="work-header" id="archive">
         <h2>
           {es ? "Proyectos" : "Project archive"}
@@ -155,7 +201,7 @@ function Work({ es }: Local) {
           </div>
         </div>
       </div>
-      {list && (
+      <div className="archive-bar">
         <div className="filters">
           {[es ? "Todos" : "All", ...categories.map((c) => c[l])].map(
             (label, i) => (
@@ -168,13 +214,22 @@ function Work({ es }: Local) {
               </button>
             ),
           )}
+          {saved.length > 0 && (
+            <button
+              aria-pressed={filter === 3}
+              onClick={() => setFilter(filter === 3 ? -1 : 3)}
+            >
+              {es ? "Guardados" : "Saved"} ({saved.length})
+            </button>
+          )}
         </div>
-      )}
-      {!list && filter !== -1 && (
-        <button className="filter-clear" onClick={() => setFilter(-1)}>
-          {categories[filter][l]} <X size={16} />
-        </button>
-      )}
+        {saved.length > 0 && (
+          <a className="use-refs" href="#contact">
+            {es ? "Ver mi brief" : "View my brief"}{" "}
+            <ArrowDownRight aria-hidden="true" size={18} />
+          </a>
+        )}
+      </div>
       <div
         className={list ? "work-index" : "work-grid"}
         key={String(list) + filter}
@@ -199,26 +254,55 @@ export function Home({ es }: Local) {
   );
 }
 
-function Palette({ colors }: { colors: string[] }) {
+function Palette({ colors, es }: { colors: string[]; es: boolean }) {
+  const [message, announce] = useState("");
+  const timer = useRef(0);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  async function copy(color: string) {
+    try {
+      await navigator.clipboard.writeText(color);
+      announce((es ? "Copiado · " : "Copied · ") + color);
+    } catch {
+      announce(color);
+    }
+    clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => announce(""), 2300);
+  }
   const row = useRef<HTMLDivElement>(null);
   useScrollScene(row, (node, rect, h, reduce) => {
     const t = reduce ? 1 : limit((h - rect.top) / (h * 0.255));
     node.style.setProperty("--lay", String(t));
   });
   return (
-    <div ref={row} className="case-colors" aria-hidden="true">
-      {colors.map((color, i) => (
-        <div
-          key={color}
-          style={{
-            background: color,
-            transform:
-              "translate3d(0,clamp(0%, calc(100% + " +
-              (i * 80) / colors.length +
-              "% - var(--lay,1) * 185%),100%),0)",
-          }}
-        />
-      ))}
+    <div className="swatch-book">
+      <div className="swatch-top">
+        <strong>{es ? "Paleta" : "Color palette"}</strong>
+        <span role="status">
+          {message ||
+            (es
+              ? "Toca un color para copiarlo"
+              : "Select a color to copy its code")}
+        </span>
+      </div>
+      <div ref={row} className="case-colors">
+        {colors.map((color, i) => (
+          <button
+            type="button"
+            aria-label={(es ? "Copiar " : "Copy ") + color}
+            onClick={() => copy(color)}
+            key={color}
+            style={{
+              background: color,
+              transform:
+                "translate3d(0,clamp(0%, calc(100% + " +
+                (i * 80) / colors.length +
+                "% - var(--lay,1) * 185%),100%),0)",
+            }}
+          >
+            <span>{color}</span>
+          </button>
+        ))}
+      </div>
     </div>
   );
 }
@@ -303,12 +387,7 @@ function Artwork({ project: p, es }: { project: Project; es: boolean }) {
   const credit = p.slug === "aperta" || p.slug === "epicurean";
   return (
     <>
-      <div
-        className="case-cover"
-        style={{ viewTransitionName: "art-" + p.slug }}
-      >
-        {figure(0)}
-      </div>
+      <div className="case-cover">{figure(0)}</div>
       <div className="case-info">
         <div className="credits">
           <div>
@@ -361,7 +440,7 @@ function Artwork({ project: p, es }: { project: Project; es: boolean }) {
         </div>
       </div>
       <DetailsSequence project={p} es={es} />
-      <Palette colors={p.palette} />
+      <Palette colors={p.palette} es={es} />
       {p.images.length > 0 && (
         <div className={"case-images case-" + p.slug}>
           {p.images.map((img, i) => figure(i + 1))}
@@ -426,23 +505,57 @@ function Artwork({ project: p, es }: { project: Project; es: boolean }) {
 export function CaseStudy({ es, index }: { es: boolean; index: number }) {
   const p = projects[index];
   const next = projects[(index + 1) % projects.length];
+  const bar = useRef<HTMLDivElement>(null);
+  useScrollScene(bar, (node) => {
+    const page = node.closest("main")?.querySelector("article");
+    if (page)
+      node.style.transform =
+        "scaleX(" +
+        limit(
+          (innerHeight - page.getBoundingClientRect().top) / page.offsetHeight,
+        ) +
+        ")";
+  });
   const prefix = es ? "/es" : "";
   return (
     <main lang={es ? "es" : "en"}>
+      <div
+        className="case-progress"
+        aria-hidden="true"
+        ref={bar}
+        style={{
+          background: "linear-gradient(to right," + p.palette.join(",") + ")",
+        }}
+      />
       <Header es={es} slug={p.slug} />
       <article className="case">
         <div className="case-title">
           <h1>{p.name}</h1>
-          <a href={(prefix || "/") + "#archive"}>
-            <Grid2X2 size={18} />
-            {es ? "Todos los proyectos" : "All work"}
-          </a>
+          <div className="case-actions">
+            <SaveProject es={es} p={p} />
+            <a href={(prefix || "/") + "#piece-" + p.slug}>
+              <Grid2X2 size={18} />
+              {es ? "Todos los proyectos" : "All work"}
+            </a>
+          </div>
         </div>
         <Artwork es={es} project={p} />
-        <a className="next-case" href={prefix + "/work/" + next.slug}>
+        {(index === 0 || index === 1) && (
+          <a href={(prefix || "/") + "#origins"} className="return-duet">
+            {es ? "Comparar Amazu y Frutiva" : "Compare Amazu and Frutiva"}{" "}
+            <ArrowUpRight aria-hidden="true" size={18} />
+          </a>
+        )}
+        <SimilarProject project={p} es={es} />
+        <a
+          className="next-case"
+          data-project={next.slug}
+          href={prefix + "/work/" + next.slug}
+        >
           <span>{es ? "Siguiente proyecto" : "Next project"}</span>
           <strong>{next.name}</strong>
           <img
+            className="next-image"
             {...photoProps(next.cover || next.slug, "26vw")}
             loading="lazy"
             alt=""

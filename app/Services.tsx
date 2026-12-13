@@ -1,5 +1,6 @@
 "use client";
 import { useRef, useState } from "react";
+import { MixScope, MixPrint } from "./Mix";
 import { Plus, Check, X } from "lucide-react";
 import { imagePath, photoProps, categories } from "./projects";
 import { quietMode, limit, useScrollScene } from "./Motion";
@@ -340,6 +341,7 @@ export function Services({ es, selected, change }: BriefProps) {
             key={offer.slug}
             className="service-credit"
             aria-label={(es ? "Ver proyecto " : "View project ") + offer.sample}
+            data-project={offer.slug}
             href={(es ? "/es" : "") + "/work/" + offer.slug}
           >
             {es ? "Ver proyecto" : "View project"} <b>{offer.sample}</b>
@@ -379,7 +381,10 @@ export function Services({ es, selected, change }: BriefProps) {
           </div>
         </div>
       </div>
-      <div className="brief-strip">
+      <div
+        className={"brief-strip" + (selected.length ? " has-selection" : "")}
+      >
+        {selected.length > 0 && <MixPrint ids={selected} es={es} />}
         <div className="bag" ref={target}>
           <div className="bag-title" aria-live="polite">
             {es ? "Tu proyecto" : "Your project"}
@@ -391,10 +396,14 @@ export function Services({ es, selected, change }: BriefProps) {
                   choose(offers.findIndex((_, i) => !selected.includes(i)))
                 }
               >
-                {es ? "Ver otro servicio" : "Explore another"}
+                {(es ? "Ver " : "Explore ") +
+                  categories[offers.findIndex((_, i) => !selected.includes(i))][
+                    l
+                  ]}
               </button>
             )}
           </div>
+          {selected.length > 0 && <MixScope ids={selected} es={es} />}
           {selected.length > 0 ? (
             <div className="selections">
               {selected.map((id) => (

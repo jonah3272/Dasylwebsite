@@ -6,10 +6,11 @@ import { Check, Plus, ArrowUp } from "lucide-react";
 
 const email = "dasylsumanponce01@gmail.com";
 const whatsapp = "https://wa.me/59177014779";
-import { categories, imagePath } from "./projects";
+import { categories, imagePath, projects } from "./projects";
 import { offers, Services } from "./Services";
 
-const key = "ds-services";
+import { useBrief, ReferenceList } from "./Brief";
+
 export function Contact({
   es,
   builder = false,
@@ -17,27 +18,15 @@ export function Contact({
   es: boolean;
   builder?: boolean;
 }) {
-  const [selected, setSelected] = useState<number[]>([]);
+  const { services: selected, change: setSelected, saved, clear } = useBrief();
   const [edit, setEdit] = useState(false);
-  useEffect(() => {
-    const restore = () => {
-      try {
-        const ids = JSON.parse(sessionStorage.getItem(key) || "[]");
-        if (Array.isArray(ids))
-          setSelected(offers.map((_, i) => i).filter((i) => ids.includes(i)));
-      } catch {}
-    };
-    restore();
-    window.addEventListener("pageshow", restore);
-    return () => window.removeEventListener("pageshow", restore);
-  }, []);
+  const refs = projects
+    .filter((p) => saved.includes(p.slug))
+    .map((p) => p.name)
+    .join(", ");
   function change(ids: number[]) {
     if (status === "done") setStatus("ready");
-    const next = offers.map((_, i) => i).filter((i) => ids.includes(i));
-    setSelected(next);
-    try {
-      sessionStorage.setItem(key, JSON.stringify(next));
-    } catch {}
+    setSelected(ids);
   }
   function toggle(i: number) {
     change(
@@ -47,12 +36,24 @@ export function Contact({
   const [status, setStatus] = useState<
     "ready" | "busy" | "done" | "invalid" | "failed"
   >("ready");
+  useEffect(() => {
+    if (selected.length || saved.length)
+      setStatus((s) => (s === "done" ? "ready" : s));
+  }, [selected, saved]);
   const request = useRef({ id: "", content: "" });
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (status === "busy") return;
     const form = event.currentTarget;
     const fields = Object.fromEntries(new FormData(form));
+    if (refs)
+      fields.references = [
+        (es ? "Referencias del portafolio · " : "Portfolio references · ") +
+          refs,
+        fields.references,
+      ]
+        .filter(Boolean)
+        .join("\n");
     const content = JSON.stringify(fields);
     setStatus("busy");
     try {
@@ -75,7 +76,7 @@ export function Contact({
         return;
       }
       form.reset();
-      change([]);
+      clear();
       setEdit(false);
       request.current = { id: "", content: "" };
       setStatus("done");
@@ -86,7 +87,7 @@ export function Contact({
   return (
     <>
       {builder && <Services es={es} selected={selected} change={change} />}
-      <footer id="contact" className="contact-panel">
+      <footer tabIndex={-1} id="contact" className="contact-panel">
         <div className="contact-main">
           <div className="invitation">
             <h2>{es ? "Hablemos." : "Let’s talk."}</h2>
@@ -145,6 +146,7 @@ export function Contact({
                     ? "Quiero explorar otras opciones"
                     : "I’m still exploring options"}
                 </button>
+                <ReferenceList es={es} />
               </div>
             )}
             <div className="direct">

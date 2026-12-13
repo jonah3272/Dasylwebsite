@@ -22,7 +22,8 @@ const brief = z.object({
   description: z.string().trim().min(1).max(3500),
   budget: z.string().trim().max(75),
   launch: z.string().trim().max(70),
-  references: z.string().trim().max(600),
+  // Preserve 600 characters for links plus the selected portfolio titles.
+  references: z.string().trim().max(800),
   language: z.enum(["en", "es"]),
   website: z.literal(""),
 });

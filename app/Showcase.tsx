@@ -2,6 +2,7 @@
 import { useState, useEffect, useRef } from "react";
 import { ChevronLeft, ChevronRight, ArrowUpRight } from "lucide-react";
 import { projects, categories, photoProps, type Project } from "./projects";
+import { SaveProject } from "./Brief";
 import { limit, ease, useScrollScene } from "./Motion";
 // Full-size artwork paired with individual print and digital applications.
 const programme = [
@@ -94,6 +95,7 @@ export function Reel({ es }: { es: boolean }) {
       >
         <a
           className={"projection" + (reverse ? " reverse" : "")}
+          data-project={target.slug}
           href={prefix + target.slug}
           aria-label={
             (es ? "Ver proyecto · " : "View project · ") + target.name
@@ -146,7 +148,7 @@ export function Reel({ es }: { es: boolean }) {
             {pad(at + 1)} <span>/ {pad(count)}</span>
           </span>
           <div className="caption">
-            <a key={at} href={prefix + target.slug}>
+            <a key={at} data-project={target.slug} href={prefix + target.slug}>
               {target.name}
             </a>
             <span>
@@ -218,77 +220,80 @@ export function WorkTile({
     el.style.setProperty("--pan", String(0.5 - pct));
   });
   return (
-    <a
-      className="project"
-      ref={project}
-      href={(es ? "/es" : "") + "/work/" + p.slug}
-    >
-      <div
-        className="cover"
-        data-frame={p.slug}
-        style={{
-          background: p.palette[0],
-          viewTransitionName: "art-" + p.slug,
-        }}
+    <div className="folio-piece" id={"piece-" + p.slug}>
+      <a
+        data-project={p.slug}
+        className="project"
+        ref={project}
+        href={(es ? "/es" : "") + "/work/" + p.slug}
       >
-        {!list && (
-          <div className="ink-reveal" aria-hidden="true">
-            {p.palette.map((color, i) => (
-              <i
-                key={i}
-                style={{
-                  backgroundColor: color,
-                  animationDelay: i * 48 + "ms",
-                }}
+        <div
+          className="cover"
+          data-frame={p.slug}
+          style={{
+            background: p.palette[0],
+          }}
+        >
+          {!list && (
+            <div className="ink-reveal" aria-hidden="true">
+              {p.palette.map((color, i) => (
+                <i
+                  key={i}
+                  style={{
+                    backgroundColor: color,
+                    animationDelay: i * 48 + "ms",
+                  }}
+                />
+              ))}
+            </div>
+          )}
+          <div className="composite">
+            <div className={!list && alt ? "top-print paired" : "top-print"}>
+              <img
+                className="art"
+                {...photoProps(
+                  p.cover || p.slug,
+                  list ? "24vw" : "(max-width:620px) 94vw, 49vw",
+                )}
+                alt={p.alt[l]}
+                loading="lazy"
+                decoding="async"
               />
-            ))}
+            </div>
+            {!list && alt && (
+              <img
+                className="alternate"
+                {...photoProps(alt, "(max-width:620px) 94vw, 49vw")}
+                alt=""
+                loading="lazy"
+                decoding="async"
+              />
+            )}
           </div>
-        )}
-        <div className="composite">
-          <div className={!list && alt ? "top-print paired" : "top-print"}>
-            <img
-              className="art"
-              {...photoProps(
-                p.cover || p.slug,
-                list ? "24vw" : "(max-width:620px) 94vw, 49vw",
-              )}
-              alt={p.alt[l]}
-              loading="lazy"
-              decoding="async"
-            />
-          </div>
-          {!list && alt && (
-            <img
-              className="alternate"
-              {...photoProps(alt, "(max-width:620px) 94vw, 49vw")}
-              alt=""
-              loading="lazy"
-              decoding="async"
-            />
+          {!list && (
+            <div className="palette-fan" aria-hidden="true">
+              {p.palette.slice(0, 5).map((color, i) => (
+                <i
+                  key={i}
+                  style={
+                    {
+                      background: color,
+                      "--swatch-index": i,
+                    } as React.CSSProperties
+                  }
+                />
+              ))}
+            </div>
           )}
         </div>
-        {!list && (
-          <div className="palette-fan" aria-hidden="true">
-            {p.palette.slice(0, 5).map((color, i) => (
-              <i
-                key={i}
-                style={
-                  {
-                    background: color,
-                    "--swatch-index": i,
-                  } as React.CSSProperties
-                }
-              />
-            ))}
-          </div>
-        )}
-      </div>
-      <div className="title-group">
-        <h3>
-          {p.name} <ArrowUpRight strokeWidth={1.7} />
-        </h3>
-        <span>{p.categories.map((c) => categories[c][l]).join(" · ")}</span>
-      </div>
-    </a>
+        <div className="title-group">
+          <h3>
+            {p.name} <ArrowUpRight strokeWidth={1.7} />
+          </h3>
+          <span>{p.categories.map((c) => categories[c][l]).join(" · ")}</span>
+        </div>
+      </a>
+      <SaveProject p={p} es={es} compact />
+    </div>
   );
 }

@@ -538,7 +538,7 @@
     linger 9s ease-in-out infinite alternate,
     print-change 9.6s ease-in-out infinite;
 }
-.work-grid .project.in-view:nth-child(even) .paired .art {
+.work-grid .folio-piece:nth-child(even) .project.in-view .paired .art {
   animation-delay:
     0s,
     -3.6s;
@@ -583,7 +583,7 @@ img {
 [data-exposed] .ink-reveal i {
   animation: screen-print 0.88s cubic-bezier(0.37, 0.77, 0.12, 1) backwards;
 }
-.project:nth-child(2n) .ink-reveal {
+.folio-piece:nth-child(2n) .ink-reveal {
   transform: rotate(180deg);
 }
 @keyframes screen-print {

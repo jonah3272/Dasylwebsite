@@ -134,7 +134,7 @@ export function Sculpture({
       const calm = quiet,
         control = studio?.current;
       if (!control?.dragging) t += dt;
-      const blend = 1 - Math.exp(-dt * 8.5);
+      const blend = 1 - Math.exp(-dt * (control?.dragging ? 24 : 8.5));
       if (control) {
         xTo = control.dx;
         yTo = control.dy;
@@ -317,7 +317,18 @@ export function Playground({ es }: { es: boolean }) {
   const studio = useRef<Studio>(settings());
   const [active, setActive] = useState(0);
   const [color, setColor] = useState(0);
-  const start = useRef<[number, number] | null>(null);
+  const start = useRef<{
+    pointer: number;
+    x: number;
+    y: number;
+    gain: number;
+  } | null>(null);
+  function release(e: React.PointerEvent<HTMLDivElement>) {
+    if (start.current?.pointer !== e.pointerId) return;
+    start.current = null;
+    studio.current.dragging = false;
+    drag(false);
+  }
   const slider = useRef<HTMLInputElement>(null);
   const [dragging, drag] = useState(false);
   function choose(i: number) {
@@ -359,23 +370,28 @@ export function Playground({ es }: { es: boolean }) {
               : "Drag or use arrow keys to rotate the sculpture"
           }
           onPointerDown={(e) => {
+            if (!e.isPrimary || e.button !== 0 || start.current) return;
             e.currentTarget.setPointerCapture(e.pointerId);
-            start.current = [e.clientX, e.clientY];
+            start.current = {
+              pointer: e.pointerId,
+              x: e.clientX,
+              y: e.clientY,
+              gain: Math.min(0.019, 5.3 / e.currentTarget.offsetWidth),
+            };
             studio.current.dragging = true;
             drag(true);
           }}
           onPointerMove={(e) => {
-            if (!start.current) return;
-            const [x, y] = start.current;
-            start.current = [e.clientX, e.clientY];
-            studio.current.dx += (e.clientX - x) * 0.016;
-            studio.current.dy += (e.clientY - y) * 0.016;
+            const prev = start.current;
+            if (!prev || prev.pointer !== e.pointerId) return;
+            studio.current.dx += (e.clientX - prev.x) * prev.gain;
+            studio.current.dy += (e.clientY - prev.y) * prev.gain;
+            prev.x = e.clientX;
+            prev.y = e.clientY;
           }}
-          onLostPointerCapture={() => {
-            start.current = null;
-            studio.current.dragging = false;
-            drag(false);
-          }}
+          onPointerUp={release}
+          onPointerCancel={release}
+          onLostPointerCapture={release}
           onKeyDown={(e) => {
             if (
               !["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(
@@ -393,6 +409,11 @@ export function Playground({ es }: { es: boolean }) {
         </div>
         <div className={"drag-note" + (dragging ? " dragging" : "")}>
           {es ? "Arrastra para girar" : "Drag to rotate"}
+          <span>
+            {es
+              ? " · Desliza por los bordes para seguir"
+              : " · Scroll along the sides"}
+          </span>
         </div>
       </div>
       <div className="lab-tools">

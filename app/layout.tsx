@@ -5,6 +5,8 @@ import "./poster.css";
 import "./showcase.css";
 import "./studio.css";
 import "./services.css";
+import "./editions.css";
+import { BriefProvider } from "./Brief";
 
 export const metadata: Metadata = {
   icons: { icon: "/favicon.svg" },
@@ -35,7 +37,9 @@ export default async function RootLayout({
           crossOrigin="anonymous"
         />
       </head>
-      <body>{children}</body>
+      <body>
+        <BriefProvider>{children}</BriefProvider>
+      </body>
     </html>
   );
 }

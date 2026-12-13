@@ -27,7 +27,7 @@ Run the migration once for a fresh database. The local server prints its address
 
 ## Inquiries and hosting
 
-The worker accepts project briefs at `POST /api/inquiries` and writes them to the D1 binding `DB`. It does not send email automatically. The email and WhatsApp links are separate direct contact options. Only the service selection persists in the visitor’s browser tab.
+The worker accepts project briefs at `POST /api/inquiries` and writes them to the D1 binding `DB`. It does not send email automatically. The email and WhatsApp links are separate direct contact options. Service choices, saved portfolio references and archive preferences persist in the visitor’s tab. Saved project names are included along with links when a visitor submits a brief.
 
 The hosted portfolio runs on ChatGPT Sites. This source copy excludes the production project identifier, submissions and local runtime data. A GitHub push does not update that deployment. Keep the database binding and migrations when deploying elsewhere and update the site origin if the domain changes.
 

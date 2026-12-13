@@ -112,7 +112,11 @@
   aspect-ratio: 1;
   position: relative;
   cursor: grab;
-  touch-action: pan-y pinch-zoom;
+  /* Reserve the circular surface for rotation. The gutters and corners scroll. */
+  touch-action: none;
+  border-radius: 50%;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
   user-select: none;
 }
 .orbital:active {
@@ -405,11 +409,6 @@
 }
 .case-cover .artwork img {
   translate: 0 calc(var(--drift, 0) * 3.5%);
-}
-@media (pointer: coarse) {
-  .orbital {
-    touch-action: pan-y pinch-zoom;
-  }
 }
 @media (max-width: 360px) {
   .lab-tools {
@@ -823,5 +822,23 @@
   .case-cover .artwork,
   .case-title h1 {
     animation: none;
+  }
+}
+
+.drag-note span {
+  display: none;
+}
+@media (pointer: coarse) {
+  .drag-note span {
+    display: inline;
+  }
+  .drag-note {
+    text-align: center;
+    max-width: 90vw;
+    line-height: 1.4;
+  }
+  .lab-tools button,
+  .lab-tools input {
+    min-height: 44px;
   }
 }
