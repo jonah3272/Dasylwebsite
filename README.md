@@ -21,7 +21,7 @@ Run the migration once for a fresh database. The local server prints its address
 
 - `app/projects.ts` contains project descriptions, palettes and image references in English and Spanish. The default language is English.
 - `app/photographs.json` stores dimensions and file types for the artwork in `public/work`. Wide images use a second export with a `-960.webp` suffix.
-- `app/Sculpture.tsx`, `app/glass.ts` and `app/Field.tsx` render the kinetic artwork. `public/bloom.webm` is the transparent animation for browsers without WebGL.
+- `app/Sculpture.tsx` and `app/glass.ts` animate the chrome artwork. `app/SoftwareGlass.ts` and `public/chrome-worker.js` render the mesh in a background worker on browsers without WebGL.
 - `app/Studio.tsx` contains the profile, working process and photo strip. `app/Services.tsx` controls the service picker and artwork animation.
 - `app/Seo.tsx` defines the site origin, canonical links and structured data. The sitemap includes the two homepages and all project translations.
 
