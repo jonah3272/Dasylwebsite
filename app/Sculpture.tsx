@@ -6,6 +6,7 @@ import { softwareGlass } from "./SoftwareGlass";
 import { Spin, pose as spinPose } from "./Spin";
 import { surfaces } from "./Surfaces";
 import { sprayLayer } from "./Spray";
+import { Monogram, letterpress } from "./Monogram";
 import { bindBloom } from "./BloomInput";
 const cues = [
   [
@@ -18,6 +19,10 @@ const cues = [
   ],
   ["Tap to splash", "Toca para salpicar"],
   ["Tap to scatter", "Toca para dispersar"],
+  [
+    "Tap to recolor · Drag to unfold",
+    "Toca para cambiar el color · Arrastra para abrir",
+  ],
 ];
 export function Sculpture({
   active,
@@ -47,6 +52,7 @@ export function Sculpture({
     const el = host.current!;
     const spin = new Spin();
     const layer = surfaces(el);
+    const letters = letterpress(el);
     const spray = sprayLayer(el.querySelector<HTMLCanvasElement>(".spray")!);
     let finish = material.current;
     let revealGarden = 1;
@@ -163,7 +169,10 @@ export function Sculpture({
           ((spin.held ? 1 : 0) - energy) *
           (1 - Math.exp(-dt * (spin.held ? 8 : 2.5)));
         materialTime += dt * (calm ? 0.4 : 1);
-        if (selected) {
+        if (selected === 4) {
+          layer.chrome();
+          letters(spin, materialTime, dt, calm);
+        } else if (selected) {
           if (selected === 1)
             revealGarden = spin.held
               ? 1
@@ -318,6 +327,7 @@ export function Sculpture({
         <canvas className="software" width="1" height="1" />
         <canvas className="organic" width="1" height="1" />
         <img alt="" className="swatch-fallback" />
+        <Monogram />
         <canvas className="spray" width="1" height="1" />
       </div>
       <button
@@ -329,12 +339,14 @@ export function Sculpture({
             ? es
               ? "Toca para hacer florecer el jardín. Arrastra a la derecha para agrandar las flores y a la izquierda para reducirlas. También puedes usar las flechas."
               : "Tap to bloom. Drag right to grow the flowers, left to shrink them. You can also use the arrow keys."
-            : active
-              ? cues[active][es ? 1 : 0] +
-                (es ? " · Arrastra para girar" : " · Drag to spin")
-              : es
-                ? "Toca el cromo para crear ondas o arrastra para girar la flor"
-                : "Tap to send a ripple through the chrome or drag to spin"
+            : active === 4
+              ? cues[4][es ? 1 : 0]
+              : active
+                ? cues[active][es ? 1 : 0] +
+                  (es ? " · Arrastra para girar" : " · Drag to spin")
+                : es
+                  ? "Toca el cromo para crear ondas o arrastra para girar la flor"
+                  : "Tap to send a ripple through the chrome or drag to spin"
         }
         aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Escape"
       >

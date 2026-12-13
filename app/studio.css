@@ -54,51 +54,10 @@
   gap: 2.8vw;
   margin: 3.1vw 0;
 }
-/* Case studies */
-.detail-scope {
-  overflow: hidden;
-  margin: 5.5vw calc(-1 * var(--edge)) 4vw;
-  --traverse: 0.5;
-}
-.moving-details {
-  display: flex;
-  gap: 1vw;
-  padding: 2vw 0;
-  transform: translate3d(calc(var(--traverse) * -15%), 0, 0);
-}
-.moving-details:has(:nth-child(5)) {
-  transform: translate3d(calc(var(--traverse) * -32%), 0, 0);
-}
-.detail-piece {
-  flex: 1;
-  height: 39vw;
-  position: relative;
-  overflow: hidden;
-}
-.detail-piece img {
-  position: absolute;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transform: scale(1.15) translate3d(0, calc((var(--traverse) - 0.5) * 14%), 0);
-}
-.detail-piece:nth-child(even) img {
-  transform: scale(1.19) translate3d(0, calc((0.5 - var(--traverse)) * 17%), 0);
-}
-.magnified .detail-piece img {
-  scale: 1.18;
-}
 .case-title h1 {
   animation: illuminate 0.8s var(--spring) backwards;
 }
-.case-cover img {
-  animation: establish 1.6s var(--spring) backwards;
-}
-@keyframes establish {
-  from {
-    transform: scale(1.09);
-  }
-}
+
 .case-images .artwork img,
 .next-case img {
   transition: transform 0.85s var(--spring);
@@ -139,9 +98,6 @@
     margin: 2rem 0;
     gap: 1.15rem;
   }
-  .detail-piece {
-    height: 65vw;
-  }
 }
 @media (max-width: 620px) {
   .bio-side {
@@ -157,18 +113,6 @@
     display: flex;
     flex-direction: column;
   }
-  .moving-details {
-    gap: 2vw;
-    width: 195% !important;
-    transform: translate3d(calc(var(--traverse) * -49%), 0, 0);
-  }
-  .moving-details:has(:nth-child(5)) {
-    width: 286% !important;
-    transform: translate3d(calc(var(--traverse) * -64%), 0, 0);
-  }
-  .detail-piece {
-    height: 84vw;
-  }
 }
 @media (max-width: 370px) {
   .profile-image {
@@ -182,9 +126,6 @@
 }
 .artwork img {
   scale: calc(1 + var(--drift, 0) * 0.095);
-}
-.case-cover .artwork img {
-  translate: 0 calc(var(--drift, 0) * 3.5%);
 }
 /* Preserve the resolution of the print samples, including compact details. */
 .case-images .artwork {
@@ -219,23 +160,10 @@
   height: 100%;
   object-fit: contain;
 }
-.detail-piece {
-  height: clamp(255px, 26vw, 440px);
-}
-.detail-piece img,
-.detail-piece:nth-child(even) img {
-  transform: scale(1.035) translateY(calc((0.5 - var(--traverse)) * 3%));
-}
-.magnified .detail-piece img {
-  scale: 1.05;
-}
 .next-case img {
   height: auto;
 }
 @media (max-width: 620px) {
-  .detail-piece {
-    height: 66vw;
-  }
   .case-images.case-amazu .artwork:not(:nth-child(4)),
   .case-images.case-frutiva .artwork {
     aspect-ratio: 1;
@@ -512,7 +440,6 @@
   .contact-sheet .proofs[aria-hidden="true"] {
     display: none;
   }
-  .case-cover .artwork,
   .case-title h1 {
     animation: none;
   }

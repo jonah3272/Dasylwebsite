@@ -101,15 +101,15 @@ for (const l of [0, 1]) {
       35,
       48,
     ),
-    await add("Dasyl Suman", 39, 238, 925, 76, false),
+    await add("Dasyl Design Studio", 30, 297, 872, 78, false),
   ]);
   await paint(language + "-home", [
     { input: gradient, left: 0, top: 0 },
     { input: sculpture, left: 570, top: 20 },
     await add("Dasyl", 179, 526, 54, 92),
-    await add("Suman", 179, 533, 51, 266),
+    await add("Design Studio", 88, 533, 57, 300),
     await add(
-      l ? "Directora de arte independiente" : "Independent Art Director",
+      l ? "Identidad de marca, packaging" : "Brand identity, packaging",
       37,
       515,
       60,
@@ -117,7 +117,7 @@ for (const l of [0, 1]) {
       false,
     ),
     await add(
-      l ? "y diseñadora multidisciplinaria" : "& Multidisciplinary Designer",
+      l ? "y diseño para redes sociales" : "& social media design",
       37,
       519,
       60,
@@ -146,7 +146,7 @@ for (const l of [0, 1]) {
     );
     await paint(entry.paths[l].slice(1).replaceAll("/", "-"), [
       { input: image, left: 508, top: 80 },
-      await add("Dasyl Suman", 38, 410, 44, 81),
+      await add("Dasyl Design Studio", 38, 410, 44, 81),
       await add(one, fontSize, 435, 42, 305 - Math.floor(fontSize * 0.97)),
       await add(two, fontSize, 435, 42, 318),
       await add(

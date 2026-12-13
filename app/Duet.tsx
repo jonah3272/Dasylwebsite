@@ -186,7 +186,7 @@ export function Duet({ es }: { es: boolean }) {
         }}
       >
         <div className="crumb">
-          <a href={es ? "/es" : "/"}>Dasyl Suman</a>
+          <a href={es ? "/es" : "/"}>Dasyl Design Studio</a>
           <span>/</span>
           <a href={(es ? "/es" : "/") + "#archive"}>
             {es ? "Proyectos" : "Work"}

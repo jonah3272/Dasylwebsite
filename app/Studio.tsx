@@ -1,13 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { useScrollScene, limit } from "./Motion";
-import {
-  imagePath,
-  photoProps,
-  projects,
-  plates,
-  type Project,
-} from "./projects";
+import { imagePath, photoProps, projects } from "./projects";
 
 const process = [
   {
@@ -174,17 +168,17 @@ export function Profile({ es }: { es: boolean }) {
           <p>
             {es ? (
               <>
-                Soy Dasyl Suman, directora de arte y diseñadora industrial.
-                Trabajo con marcas que están por lanzar un producto o renovar su
-                identidad. Me encargo del concepto, el packaging y la campaña en
-                redes sociales.
+                Soy Dasyl Suman, directora de arte y diseñadora industrial al
+                frente de Dasyl Design Studio. Trabajo con marcas que están por
+                lanzar un producto o renovar su identidad. Me encargo del
+                concepto, el packaging y la campaña en redes sociales.
               </>
             ) : (
               <>
-                I’m Dasyl Suman, an art director and industrial designer in
-                Bolivia. I work with brands launching a product or rethinking
-                their identity. I lead the creative direction, from packaging
-                design to the social campaign.
+                I’m Dasyl Suman, the art director and industrial designer behind
+                Dasyl Design Studio in Bolivia. I work with brands launching a
+                product or rethinking their identity. I lead the creative
+                direction, from packaging design to the social campaign.
               </>
             )}
           </p>
@@ -240,78 +234,5 @@ export function Profile({ es }: { es: boolean }) {
         </div>
       </div>
     </section>
-  );
-}
-
-const frames: Record<string, string[]> = {
-  frutiva: [
-    "frutiva-hand",
-    "frutiva-bowl",
-    "frutiva-social",
-    "frutiva-drink",
-    "frutiva-bag",
-  ],
-  amazu: ["amazu-berry", "amazu-plum", "amazu-cup", "amazu-box", "amazu"],
-  epicurean: ["epicurean-dark", "epicurean-tote", "epicurean-salt"],
-  tomate: ["tomate-coffee", "tomate-story", "tomate-bread"],
-  colossus: ["colossus-sport", "colossus-pool", "colossus-drink"],
-  hera: ["hera-logo", "hera-desk", "hera-cards"],
-};
-export function DetailsSequence({
-  project: p,
-  es,
-  open,
-}: {
-  open: (index: number) => void;
-  project: Project;
-  es: boolean;
-}) {
-  const ref = useRef<HTMLDivElement>(null);
-  const shots = frames[p.slug] || [p.slug, p.cover || p.slug, p.slug];
-  const closeups = !frames[p.slug];
-  const roll = plates(p);
-  useScrollScene(ref, (node, b, h, reduce) => {
-    const phase = reduce ? 0.5 : limit((h - b.top) / (h + b.height));
-    node.style.setProperty("--traverse", String(phase));
-  });
-  return (
-    <div
-      className="detail-scope"
-      ref={ref}
-      style={{ backgroundColor: p.palette[0] }}
-    >
-      <div
-        className={"moving-details " + (closeups ? "magnified" : "")}
-        style={{ width: shots.length === 5 ? "152%" : "120%" }}
-      >
-        {shots.map((src, i) => {
-          const pos = roll.findIndex(([id]) => id === src);
-          const label = roll[Math.max(0, pos)][es ? 2 : 1];
-          return (
-            <button
-              key={i}
-              type="button"
-              className="detail-piece"
-              aria-label={(es ? "Ampliar " : "Enlarge ") + label}
-              onClick={() => open(Math.max(0, pos))}
-            >
-              <img
-                alt={closeups ? "" : label}
-                loading="lazy"
-                {...photoProps(src, "(max-width:620px) 78vw, 39vw")}
-                style={{
-                  objectPosition:
-                    (closeups ? [14, 50, 86][i] : 50) + "% center",
-                }}
-              />
-            </button>
-          );
-        })}
-      </div>
-      <span className="sr-only">
-        {es ? "Detalles de " : "Details of "}
-        {p.name}
-      </span>
-    </div>
   );
 }

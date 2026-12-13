@@ -20,6 +20,15 @@ export function surfaces(host: HTMLElement) {
     frames = 0,
     start = 0,
     total = 0;
+  // Retain exactly one requested pose. Start it as soon as the worker
+  // returns, without incurring another display interval or building a queue.
+  let pending: (() => void) | undefined;
+  function flush() {
+    if (busy || !pending || disposed || offline) return;
+    const send = pending;
+    pending = undefined;
+    send();
+  }
   function reveal(id: number) {
     if (displaying === id) return;
     displaying = id;
@@ -59,7 +68,7 @@ export function surfaces(host: HTMLElement) {
         fail();
         return;
       }
-      worker = new Worker("/flower.mjs?v=3", {
+      worker = new Worker("/flower.mjs?v=4", {
         type: "module",
         name: "materials",
       });
@@ -68,7 +77,7 @@ export function surfaces(host: HTMLElement) {
         busy = false;
         if (disposed) return;
         buffer = data.buffer;
-        if (data.id !== requested) return;
+        if (data.id !== requested) return flush();
         if (canvas.width !== data.width)
           canvas.width = canvas.height = data.width;
         ctx!.putImageData(
@@ -86,15 +95,17 @@ export function surfaces(host: HTMLElement) {
         const ms = performance.now() - start;
         if (ms < 300) {
           total += ms;
-          if (++frames >= 16) {
+          if (++frames >= (requested === 3 ? 16 : 10)) {
             // Reserve sharp blades and points. The continuous water surface
             // can use a slightly smaller buffer on a busy device.
-            const floor = requested === 2 ? 696 : 800;
-            if (total / frames > 38) target = Math.max(floor, target - 160);
+            const floor = requested === 2 ? 688 : 800;
+            if (total / frames > (requested === 3 ? 38 : 28))
+              target = Math.max(floor, target - 160);
             else if (total / frames < 19) target = Math.min(1440, target + 160);
             total = frames = 0;
           }
         }
+        flush();
       };
     } catch {
       fail();
@@ -103,6 +114,7 @@ export function surfaces(host: HTMLElement) {
   return {
     chrome() {
       if (requested) {
+        pending = undefined;
         requested = 0;
         reveal(0);
       }
@@ -144,25 +156,28 @@ export function surfaces(host: HTMLElement) {
         return;
       }
       align();
-      if (!worker || busy) return;
-      pendingRoll = roll;
-      busy = true;
-      start = performance.now();
-      worker.postMessage(
-        {
-          width: Math.min(target, size),
-          id,
-          time,
-          x,
-          y,
-          z,
-          energy,
-          ...input,
-          buffer,
-        },
-        buffer ? [buffer] : [],
-      );
-      buffer = undefined;
+      pending = () => {
+        if (!worker) return;
+        pendingRoll = roll;
+        busy = true;
+        start = performance.now();
+        worker.postMessage(
+          {
+            width: Math.min(target, size),
+            id,
+            time,
+            x,
+            y,
+            z,
+            energy,
+            ...input,
+            buffer,
+          },
+          buffer ? [buffer] : [],
+        );
+        buffer = undefined;
+      };
+      flush();
     },
     dispose() {
       disposed = true;

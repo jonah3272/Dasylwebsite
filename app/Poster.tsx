@@ -2,6 +2,7 @@
 import { useRef, useState, useEffect } from "react";
 import { services } from "./directory";
 import { categories, thumbnail } from "./projects";
+import { Mark } from "./Monogram";
 import { Sculpture } from "./Sculpture";
 import { limit, useScrollScene } from "./Motion";
 import { ArrowDown } from "lucide-react";
@@ -11,13 +12,25 @@ const materials = [
   ["Meadow", "Jardín"],
   ["Water", "Agua"],
   ["Particles", "Partículas"],
+  ["DDS", "DDS"],
 ];
 export function Poster({ es }: { es: boolean }) {
   const hero = useRef<HTMLDivElement>(null);
   const material = useRef(0);
   const [active, show] = useState(0);
   useEffect(() => {
-    function restore() {
+    function restore(event?: PageTransitionEvent) {
+      const requested = new URLSearchParams(location.search).get("finish");
+      if (requested && !event?.persisted) {
+        const id = materials.findIndex(
+          ([name]) => name.toLowerCase() === requested.toLowerCase(),
+        );
+        if (id >= 0) {
+          material.current = id;
+          show(id);
+          return;
+        }
+      }
       try {
         const id = Number(sessionStorage.getItem("ds-finish"));
         if (materials[id]) {
@@ -57,20 +70,18 @@ export function Poster({ es }: { es: boolean }) {
         <i />
       </div>
       <div className="identity">
-        <h1 aria-label="Dasyl Suman">
+        <h1 aria-label="Dasyl Design Studio">
           <span>
             <span>Dasyl</span>
           </span>{" "}
           <span>
-            <span>Suman</span>
+            <span>Design Studio</span>
           </span>
         </h1>
         <p>
-          {es ? "Directora de arte independiente" : "Independent Art Director"}
+          {es ? "Identidad de marca, packaging" : "Brand identity, packaging"}
           <br />
-          {es
-            ? "y diseñadora multidisciplinaria"
-            : "& Multidisciplinary Designer"}
+          {es ? "y diseño para redes sociales" : "& social media design"}
         </p>
       </div>
       <div className="chrome">
@@ -79,7 +90,7 @@ export function Poster({ es }: { es: boolean }) {
       <div
         className="samples"
         role="group"
-        aria-label={es ? "Textura del logo" : "Logo texture"}
+        aria-label={es ? "Explora el logo" : "Explore the logo"}
       >
         {materials.map((item, i) => (
           <button
@@ -88,9 +99,17 @@ export function Poster({ es }: { es: boolean }) {
             onClick={() => choose(i)}
             aria-pressed={active === i}
           >
-            <i
-              style={{ backgroundImage: "url(/cards/material-" + i + ".webp)" }}
-            />
+            {i === 4 ? (
+              <i className="dds-swatch">
+                <Mark />
+              </i>
+            ) : (
+              <i
+                style={{
+                  backgroundImage: "url(/cards/material-" + i + ".webp)",
+                }}
+              />
+            )}
             <span>{item[es ? 1 : 0]}</span>
           </button>
         ))}

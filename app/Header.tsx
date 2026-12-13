@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { Mark } from "./Monogram";
 import { AlignJustify, X } from "lucide-react";
 import { useProjectFlight } from "./Flight";
 import { projects, thumbnail } from "./projects";
@@ -40,6 +41,23 @@ export function Header({
     document.addEventListener("keydown", escape);
     return () => document.removeEventListener("keydown", escape);
   }, [es]);
+  function localize(e: React.MouseEvent<HTMLAnchorElement>) {
+    const current = location.hash;
+    if (!inner) {
+      const finish =
+        document.querySelector<HTMLElement>(".opening")?.dataset.finish;
+      const selected = ["chrome", "meadow", "water", "particles", "dds"][
+        Number(finish)
+      ];
+      if (selected && location.search.includes("finish="))
+        e.currentTarget.search = "?finish=" + selected;
+    }
+    if (!paths || current === "#contact")
+      e.currentTarget.hash =
+        /^#(work|services|about|contact|archive|piece-[a-z-]+)$/.test(current)
+          ? current
+          : "";
+  }
   const ref = useRef<HTMLElement>(null);
   useEffect(() => {
     const header = ref.current!;
@@ -66,11 +84,13 @@ export function Header({
     <header className="mast" ref={ref}>
       <a
         className="logo"
-        aria-label={es ? "Dasyl Suman · Inicio" : "Dasyl Suman · Home"}
+        aria-label={
+          es ? "Dasyl Design Studio · Inicio" : "Dasyl Design Studio · Home"
+        }
         href={root}
         onClick={() => toggle(false)}
       >
-        DS
+        <Mark />
       </a>
       <nav
         id="navigation"
@@ -93,6 +113,7 @@ export function Header({
       <div className="tools">
         <div className="locale" aria-label={es ? "Idioma" : "Language"}>
           <a
+            onClick={localize}
             lang="en"
             href={paths?.[0] || url || "/"}
             aria-current={!es ? "page" : undefined}
@@ -102,6 +123,7 @@ export function Header({
           </a>
           <span>/</span>
           <a
+            onClick={localize}
             lang="es"
             href={paths?.[1] || "/es" + url}
             aria-current={es ? "page" : undefined}

@@ -738,25 +738,6 @@
     mask-image: linear-gradient(transparent 18%, #000 34% 70%, transparent 97%);
   }
 }
-.detail-piece {
-  cursor: zoom-in;
-}
-.detail-piece:focus-visible {
-  outline: 3px solid white;
-  outline-offset: -4px;
-  z-index: 2;
-}
-.detail-piece img {
-  transition: scale 0.65s var(--spring);
-}
-@media (hover: hover) {
-  .moving-details:not(.magnified) .detail-piece:hover img {
-    scale: 1.055;
-  }
-  .magnified .detail-piece:hover img {
-    scale: 1.24;
-  }
-}
 
 /* Carry the visitor's actual saved artwork across pages and languages. */
 .mast .has-brief {

@@ -30,7 +30,7 @@ export function Journal({ es, slug }: { es: boolean; slug: string }) {
         <Header serviceId={id} paths={entry.paths} es={es} />
         <article className={"journal title-" + id + " service-page"}>
           <div className="crumb">
-            <a href={es ? "/es" : "/"}>Dasyl Suman</a>
+            <a href={es ? "/es" : "/"}>Dasyl Design Studio</a>
             <span>/</span>
             <a href={(es ? "/es" : "/") + "#services"}>
               {es ? "Servicios" : "Services"}

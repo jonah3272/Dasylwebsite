@@ -555,16 +555,6 @@ textarea {
   color: white;
   mix-blend-mode: difference;
 }
-.case-cover .artwork {
-  display: flex;
-  max-height: 83svh;
-}
-.case-cover img {
-  height: auto;
-  max-height: 83svh;
-  object-fit: contain;
-  background: #edede9;
-}
 .case-info {
   margin: 5vw 0;
 }
@@ -989,7 +979,6 @@ dialog button {
     animation-duration: 0.01ms;
   }
   .case-title h1,
-  .case-cover .artwork,
   .artwork img {
     animation: none;
   }

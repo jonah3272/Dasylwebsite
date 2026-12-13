@@ -34,12 +34,14 @@ async function test(){
  const lang=path.startsWith("/es")?"es":"en";
  const study=(lang==="es"?"/es":"")+"/work/amazu-frutiva";
  check(!$("#playground")&&!$('a[href$="#playground"]'),path+" old playground link");
- if(path==="/"||path==="/es") check(!$(".duet")&&!$('a[href="'+study+'"]')&&all('.samples button').length===4,path+" home composition");
+ if(path==="/"||path==="/es") check(!$(".duet")&&!$('a[href="'+study+'"]')&&all('.samples button').length===5&&$('.dds-swatch')&&$('h1')?.getAttribute('aria-label')==='Dasyl Design Studio',path+" home composition");
+ if(path.includes("/work/")&&path!==study)check(all(".film-cues button").length===4&&$(".film-stage .film-frame img")?.getAttribute("alt"),path+" missing film or accessible artwork");
  if(path===study) check(all('.duet-panel').length===2 && all('.duet-chapters button').length===4,path+" study plates");
  if(path.endsWith("/work/amazu")||path.endsWith("/work/frutiva"))check(!!$('a[href="'+study+'"]'),path+" missing comparison link");
  check(html.match(/<html[^>]*lang="(.*?)"/i)?.[1]===lang,path+" wrong language");
  check(all('h1').length===1&&$('h1').textContent.trim(),path+" missing or duplicate h1");
  const t=$('title')?.textContent,desc=$('meta[name=description]')?.content;
+ check(t?.includes("Dasyl Design Studio"),path+" incomplete studio title");
  check(t&&!titles.has(t),path+" duplicate or missing title"); titles.add(t);
  check(desc&&!descs.has(desc),path+" duplicate or missing description");descs.add(desc);
  check(all('link[rel=canonical]').length===1&&$('link[rel=canonical]')?.getAttribute('href')===url,path+" bad canonical");

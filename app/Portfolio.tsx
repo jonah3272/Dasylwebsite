@@ -6,6 +6,7 @@ import {
   ArrowUpRight,
   ChevronLeft,
   ChevronRight,
+  ArrowLeft,
   Grid2X2,
   List,
   X,
@@ -21,7 +22,8 @@ import {
   type Project,
 } from "./projects";
 import { Poster } from "./Poster";
-import { Profile, DetailsSequence } from "./Studio";
+import { Cinema } from "./Cinema";
+import { Profile } from "./Studio";
 import { Reel, WorkTile } from "./Showcase";
 import { useBrief, SimilarProject, SaveProject } from "./Brief";
 import { Header } from "./Header";
@@ -252,25 +254,18 @@ function Print({
   alt,
   label,
   open,
-  cover,
 }: {
   src: string;
   alt: string;
   label: string;
   open: () => void;
-  cover: boolean;
 }) {
   const ref = useRef<HTMLButtonElement>(null);
   useScrollScene(ref, (node, rect, h, reduce) => {
-    const entry =
-      reduce || cover
-        ? 1
-        : ease((h - rect.top) / Math.min(h * 0.39, rect.height * 0.62));
-    const drift = reduce
-      ? 0
-      : cover
-        ? limit(-rect.top / rect.height)
-        : 1 - entry;
+    const entry = reduce
+      ? 1
+      : ease((h - rect.top) / Math.min(h * 0.39, rect.height * 0.62));
+    const drift = reduce ? 0 : 1 - entry;
     node.style.setProperty("--unveil", String(1 - entry));
     node.style.setProperty("--drift", String(drift));
   });
@@ -288,10 +283,9 @@ function Print({
       onClick={open}
     >
       <img
-        {...photoProps(src, cover ? "96vw" : "(max-width:620px) 96vw, 65vw")}
+        {...photoProps(src, "(max-width:620px) 96vw, 65vw")}
         alt={alt}
-        loading={cover ? "eager" : "lazy"}
-        fetchPriority={cover ? "high" : "auto"}
+        loading="lazy"
       />
       <ZoomIn size={22} aria-hidden="true" />
     </button>
@@ -301,7 +295,9 @@ function Print({
 function Artwork({ project: p, es }: { project: Project; es: boolean }) {
   const l = es ? 1 : 0;
   const images = plates(p);
+  const [viewing, setViewing] = useState(false);
   function inspect(index: number) {
+    setViewing(true);
     setActive(index);
     viewer.current?.showModal();
   }
@@ -318,7 +314,6 @@ function Artwork({ project: p, es }: { project: Project; es: boolean }) {
         src={source[0]}
         label={(es ? "Ampliar " : "Enlarge ") + source[1 + l]}
         alt={source[l + 1]}
-        cover={i === 0}
         open={() => inspect(i)}
       />
     );
@@ -326,7 +321,7 @@ function Artwork({ project: p, es }: { project: Project; es: boolean }) {
   const credit = p.slug === "aperta" || p.slug === "epicurean";
   return (
     <>
-      <div className="case-cover">{figure(0)}</div>
+      <Cinema project={p} es={es} open={inspect} viewing={viewing} />
       <div className="case-info">
         <div className="credits">
           <div>
@@ -383,7 +378,6 @@ function Artwork({ project: p, es }: { project: Project; es: boolean }) {
           <p>{p.approach[l]}</p>
         </div>
       </div>
-      <DetailsSequence project={p} es={es} open={inspect} />
       <Palette colors={p.palette} es={es} />
       {p.images.length > 0 && (
         <div className={"case-images case-" + p.slug}>
@@ -393,6 +387,7 @@ function Artwork({ project: p, es }: { project: Project; es: boolean }) {
       <dialog
         className="full-art"
         ref={viewer}
+        onClose={() => setViewing(false)}
         aria-label={p.name}
         onKeyDown={(e) => {
           if (e.key === "ArrowRight") advance(1);
@@ -452,6 +447,7 @@ function Artwork({ project: p, es }: { project: Project; es: boolean }) {
 
 export function CaseStudy({ es, index }: { es: boolean; index: number }) {
   const p = projects[index];
+  const { start } = useBrief();
   const next = projects[(index + 1) % projects.length];
   const bar = useRef<HTMLDivElement>(null);
   useScrollScene(bar, (node) => {
@@ -481,13 +477,13 @@ export function CaseStudy({ es, index }: { es: boolean; index: number }) {
       <Header es={es} slug={p.slug} />
       <article className="case">
         <div className="crumb">
-          <a href={prefix || "/"}>Dasyl Suman</a>
-          <span>/</span>
-          <a href={(prefix || "/") + (other ? "#piece-" + p.slug : "#archive")}>
-            {es ? "Proyectos" : "Work"}
+          <a href={(prefix || "/") + "#piece-" + p.slug}>
+            <ArrowLeft size={18} />
+            {es ? "Todos los proyectos" : "All work"}
           </a>
-          <span>/</span>
-          {p.name}
+          <span>
+            {String(index + 1).padStart(2, "0")} / {projects.length}
+          </span>
         </div>
         <div className="case-title">
           <h1>{p.name}</h1>
@@ -499,9 +495,9 @@ export function CaseStudy({ es, index }: { es: boolean; index: number }) {
                 {other} <ArrowUpRight size={18} aria-hidden="true" />
               </a>
             ) : (
-              <a href={(prefix || "/") + "#piece-" + p.slug}>
-                <Grid2X2 size={18} />
-                {es ? "Todos los proyectos" : "All work"}
+              <a href="#contact" onClick={() => start(p)}>
+                {es ? "Proyecto similar" : "Start a similar project"}{" "}
+                <ArrowUpRight size={18} aria-hidden="true" />
               </a>
             )}
           </div>

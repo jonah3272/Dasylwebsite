@@ -11,8 +11,8 @@ export const studySlug = "amazu-frutiva";
 export const study: Entry = {
   paths: [workPath(studySlug, false), workPath(studySlug, true)],
   title: [
-    "Amazu & Frutiva | Two Açaí Brand Identities · Dasyl Suman",
-    "Amazu y Frutiva | Dos identidades para el açaí · Dasyl Suman",
+    "Amazu & Frutiva | Two Açaí Brand Identities · Dasyl Design Studio",
+    "Amazu y Frutiva | Dos identidades para el açaí · Dasyl Design Studio",
   ],
   description: [
     "Compare the lettering, colors, cups and bags I designed for two Bolivian açaí brands. Amazu was created for export and Frutiva for local shops.",
@@ -28,8 +28,8 @@ export const services: Entry[] = [
   {
     paths: ["/services/brand-identity", "/es/servicios/identidad-visual"],
     title: [
-      "Branding & Visual Identity Design | Dasyl Suman",
-      "Branding y diseño de identidad visual en Bolivia | Dasyl Suman",
+      "Branding & Visual Identity Design | Dasyl Design Studio",
+      "Branding y diseño de identidad visual en Bolivia | Dasyl Design Studio",
     ],
     description: [
       "Launch or refresh your brand with a custom logo, type, color and brand guidelines. Explore identity design by Dasyl Suman in Santa Cruz, Bolivia.",
@@ -44,8 +44,8 @@ export const services: Entry[] = [
   {
     paths: ["/services/packaging-design", "/es/servicios/diseno-de-packaging"],
     title: [
-      "Packaging & Label Design for Food and Drinks | Dasyl Suman",
-      "Diseño de packaging, envases y etiquetas | Dasyl Suman",
+      "Packaging & Label Design for Food and Drinks | Dasyl Design Studio",
+      "Diseño de packaging, envases y etiquetas | Dasyl Design Studio",
     ],
     description: [
       "Packaging design for food and drinks, from a first label to a full product range. See how Dasyl Suman takes an idea from mockup to print.",
@@ -63,8 +63,8 @@ export const services: Entry[] = [
       "/es/servicios/diseno-para-redes-sociales",
     ],
     title: [
-      "Social Media Design & Campaign Art Direction | Dasyl Suman",
-      "Diseño para redes sociales y campañas | Dasyl Suman",
+      "Social Media Design & Campaign Art Direction | Dasyl Design Studio",
+      "Diseño para redes sociales y campañas | Dasyl Design Studio",
     ],
     description: [
       "Plan a campaign or commission ongoing social media design. Explore art direction, Instagram Stories, posts and adaptable templates by Dasyl Suman.",

@@ -19,12 +19,12 @@ export const origin = "https://dasyl-suman.statler.chatgpt.site";
 export const home: Entry = {
   paths: ["/", "/es"],
   title: [
-    "Dasyl Suman | Brand Identity, Packaging & Social Media Design",
-    "Dasyl Suman | Branding, packaging y redes sociales en Bolivia",
+    "Dasyl Design Studio | Branding, Packaging & Social Media",
+    "Dasyl Design Studio | Branding, packaging y redes sociales",
   ],
   description: [
-    "Independent art director and designer in Santa Cruz, Bolivia. Explore Dasyl Suman’s brand identities, packaging and social campaigns or request a project quote.",
-    "Soy Dasyl Suman, directora de arte y diseñadora en Santa Cruz de la Sierra, Bolivia. Explora mis proyectos de identidad visual, envases y redes sociales y pide una cotización.",
+    "Explore branding, packaging and social campaigns by Dasyl Suman. Based in Santa Cruz, Bolivia, Dasyl Design Studio works with brands worldwide.",
+    "Conoce los proyectos de identidad visual, packaging y redes sociales de Dasyl Suman en Santa Cruz, Bolivia. Cotiza tu proyecto con Dasyl Design Studio.",
   ],
   picture: "frutiva",
   alt: [
@@ -112,8 +112,8 @@ export function projectEntry(p: Project): Entry {
   return {
     paths: [workPath(p.slug, false), workPath(p.slug, true)],
     title: [
-      p.name + " | " + focus[0] + " · Dasyl Suman",
-      p.name + " | " + focus[1] + " · Dasyl Suman",
+      p.name + " | " + focus[0] + " · Dasyl Design Studio",
+      p.name + " | " + focus[1] + " · Dasyl Design Studio",
     ],
     description,
     picture: p.cover || p.slug,
@@ -152,8 +152,8 @@ export function pageMeta(
   const alt =
     entry === home
       ? es
-        ? "Dasyl Suman junto a su flor cromada"
-        : "Dasyl Suman wordmark and iridescent chrome flower"
+        ? "Nombre de Dasyl Design Studio junto a una flor cromada"
+        : "Dasyl Design Studio wordmark and iridescent chrome flower"
       : entry.alt[l];
   return {
     title,
@@ -180,7 +180,7 @@ export function pageMeta(
       description,
       type: "website",
       url,
-      siteName: "Dasyl Suman",
+      siteName: "Dasyl Design Studio",
       locale: es ? "es_BO" : "en_US",
       alternateLocale: es ? "en_US" : "es_BO",
       images: [
@@ -221,11 +221,13 @@ export function Structured({
   const address = (e: Entry) => origin + e.paths[l],
     ref = (id: string) => ({ "@id": id }),
     owner = ref(origin + "/#dasyl"),
+    studio = ref(origin + "/#studio"),
     site = ref(origin + "/#website");
   const person = {
     "@type": "Person",
     ...owner,
     name: "Dasyl Suman",
+    worksFor: studio,
     jobTitle: es
       ? "Directora de arte y diseñadora multidisciplinaria"
       : "Art director and multidisciplinary designer",
@@ -246,14 +248,15 @@ export function Structured({
   const website = {
     "@type": "WebSite",
     ...site,
-    name: "Dasyl Suman",
+    name: "Dasyl Design Studio",
     url: origin + "/",
     inLanguage: ["en", "es"],
-    publisher: owner,
+    publisher: studio,
   };
   const name = paired
     ? "Amazu & Frutiva Açaí"
-    : (p?.name ?? (service >= 0 ? serviceNames[service][l] : "Dasyl Suman"));
+    : (p?.name ??
+      (service >= 0 ? serviceNames[service][l] : "Dasyl Design Studio"));
   const asset = (id: string, alt: string) => {
     const [width, height] = dimensions(id);
     return {
@@ -288,7 +291,7 @@ export function Structured({
       {
         "@type": "ListItem",
         position: 1,
-        name: "Dasyl Suman",
+        name: "Dasyl Design Studio",
         item: address(home),
       },
       { "@type": "ListItem", position: 2, name, item: url },
@@ -304,7 +307,9 @@ export function Structured({
     isPartOf: site,
     primaryImageOfPage: primary,
     mainEntity: ref(url + "#main"),
-    ...(isHome ? { about: owner } : { breadcrumb: ref(crumbs["@id"]) }),
+    ...(isHome
+      ? { about: [studio, owner] }
+      : { breadcrumb: ref(crumbs["@id"]) }),
   };
   const offering = (i: number) => ({
     "@type": "Service",
@@ -313,7 +318,7 @@ export function Structured({
     url: address(services[i]),
     serviceType: serviceNames[i][l],
     description: services[i].description[l],
-    provider: owner,
+    provider: studio,
     areaServed: "Worldwide",
     image: origin + imagePath(services[i].picture),
   });
@@ -355,6 +360,15 @@ export function Structured({
           };
   const graph = [
     website,
+    {
+      "@type": "Organization",
+      ...studio,
+      name: "Dasyl Design Studio",
+      alternateName: "DDS",
+      url: origin + "/",
+      logo: origin + "/favicon.svg",
+      founder: owner,
+    },
     person,
     page,
     { "@id": url + "#main", ...main },

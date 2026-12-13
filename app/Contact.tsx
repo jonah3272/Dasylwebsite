@@ -341,7 +341,7 @@ export function Contact({
           </div>
         </div>
         <div className="footline">
-          <span>© Dasyl Suman 2026</span>
+          <span>© Dasyl Design Studio 2026</span>
           <div>
             <a
               href="https://www.instagram.com/dasylsumanp/"

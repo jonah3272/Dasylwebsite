@@ -153,20 +153,24 @@ function plant() {
   }
   // Scatter a few large specimens with space for their open petals,
   // then sow smaller meadow flowers in the gaps between them.
+  // A few sculptural blooms interrupt a field of much smaller florets.
   const kinds = [
+    orchid,
+    lotus,
     tulip,
+    orchid,
     passion,
     hibiscus,
+    lotus,
     frangipani,
-    hibiscus,
-    tulip,
-    frangipani,
-    passion,
   ];
-  for (let i = 0; i < 267; i++) {
-    const big = i < 75,
+  for (let i = 0; i < 234; i++) {
+    const big = i < 71,
       kind = big ? kinds[i % kinds.length] : i % 4 === 0 ? cosmos : daisy;
-    const r = big ? 0.234 + 0.1 * rand() : 0.061 + 0.11 * rand() ** 2;
+    const r = big
+      ? (kind >= orchid ? 0.365 : kind === tulip ? 0.211 : 0.26) +
+        0.075 * rand()
+      : 0.067 + 0.084 * rand() ** 2;
     for (let attempt = 0; attempt < 42; attempt++) {
       const f = frames[(rand() * rings) | 0],
         n = surface(f, rand() * tau);
@@ -177,7 +181,7 @@ function plant() {
             (b.pos[0] - pos[0]) ** 2 +
               (b.pos[1] - pos[1]) ** 2 +
               (b.pos[2] - pos[2]) ** 2 <
-            ((b.r + r) * (big ? 1.12 : 1)) ** 2,
+            ((b.r + r) * (big ? 1.045 : 1)) ** 2,
         )
       )
         continue;
@@ -192,7 +196,7 @@ function plant() {
         kind,
         r,
         phase: rand() * tau,
-        count: [12, 7, 5, 6, 12, 5][kind],
+        count: [12, 7, 5, 6, 12, 5, 0, 6, 0, 0, 19][kind],
       });
       break;
     }
@@ -207,7 +211,11 @@ const daisy = 0,
   tulip = 3,
   passion = 4,
   frangipani = 5,
-  leaf = 6;
+  leaf = 6,
+  orchid = 7,
+  sepal = 8,
+  lip = 9,
+  lotus = 10;
 const flora = [
   [
     [254, 173, 13],
@@ -242,7 +250,27 @@ const flora = [
   [
     [5, 37, 17],
     [10, 125, 57],
-    [152, 197, 47],
+    [173, 214, 49],
+  ],
+  [
+    [111, 0, 67],
+    [239, 60, 157],
+    [255, 224, 251],
+  ],
+  [
+    [134, 14, 108],
+    [208, 69, 197],
+    [255, 197, 232],
+  ],
+  [
+    [255, 203, 5],
+    [142, 0, 75],
+    [255, 243, 248],
+  ],
+  [
+    [148, 16, 9],
+    [255, 85, 30],
+    [255, 236, 91],
   ],
 ];
 const tissue = flora.map(([throat, body, edge], kind) => {
@@ -269,9 +297,16 @@ const tissue = flora.map(([throat, body, edge], kind) => {
         rib +
         0.13 * max(0, 1 - abs(0.61 - s) * 6) +
         0.12 * max(0, 1 - (1 - t) * 14);
+      // Irregular speckles in the throat, where the petals meet the lip.
+      const spot =
+        (kind === lip || kind === orchid) &&
+        t < 0.63 &&
+        sin(t * 52 + s * 6) * cos(s * 19 + sin(t * 38) * 1.3) > 0.71;
       const channel = (k) =>
-        ((throat[k] + (body[k] - throat[k]) * f) * (1 - g) + edge[k] * g) *
-        shine;
+        spot
+          ? [99, 0, 50][k]
+          : ((throat[k] + (body[k] - throat[k]) * f) * (1 - g) + edge[k] * g) *
+            shine;
       swatch[j * 128 + i] = rgb(channel(0), channel(1), channel(2));
     }
   return swatch;
@@ -341,8 +376,10 @@ function petalTriangle(a, b, c, swatch, lit) {
 }
 const outlines = flora.map((_, kind) => {
   const rows = kind === daisy || kind === cosmos ? 6 : 10,
-    div = kind < 2 ? 1 : kind === leaf ? 2 : 4;
-  const width = [0.145, 0.32, 0.54, 0.46, 0.172, 0.384, 0.247][kind];
+    div = kind < 2 ? 1 : kind === leaf || kind === lotus ? 2 : 4;
+  const width = [
+    0.145, 0.32, 0.54, 0.46, 0.172, 0.384, 0.237, 0.53, 0.255, 0.38, 0.217,
+  ][kind];
   const points = [];
   for (let j = 0; j <= rows; j++) {
     const t = j / rows,
@@ -353,7 +390,20 @@ const outlines = flora.map((_, kind) => {
       let along = t,
         across = s * width * fullness,
         raise = 0.075 * sin(PI * t) + 0.13 * t * t;
-      if (kind === tulip) {
+      if (kind === orchid) {
+        across *= 0.6 + 0.87 * t;
+        along += 0.05 * sin(7 * s + 1) * t;
+        raise = 0.21 * sin(4.3 * t) + 0.18 * across + 0.1 * cos(s * 5) * t;
+      } else if (kind === sepal) {
+        raise = 0.04 * sin(5 * t) - 0.086 * t + 0.13 * abs(s) * fullness;
+      } else if (kind === lip) {
+        along *= 0.65;
+        across *= 0.36 + 1.1 * t;
+        raise = 0.34 * sin(2.38 * t) + 0.12 * abs(s) + 0.055 * cos(9 * s) * t;
+      } else if (kind === lotus) {
+        across *= 0.71 + 0.35 * t;
+        raise = 0.45 * t * t + 0.13 * abs(s) * fullness;
+      } else if (kind === tulip) {
         // A tulip has two interlocking whorls around a deep cup.
         along = 0.63 * sin(1.97 * t) + 0.06 * t;
         across *= 1.11;
@@ -422,7 +472,7 @@ function botanical(f, t, bloom, mx, my, near, waves) {
       open += a * Math.exp(1 - a) * (0.84 + 0.16 * sin(9 * age));
     }
   }
-  const nod = 0.041 * sin(1.78 * t + phase) + 0.033 * sin(2.36 * t + px);
+  const nod = 0.033 * sin(1.44 * t + phase) + 0.018 * sin(1.96 * t + px);
   const rise = 0.126 * open + 0.058 * brush;
   const x = cx + scale * (nod * X(...u) + dx * brush * 0.55 + nx * rise),
     y = cy + scale * (nod * Y(...u) + dy * brush * 0.55 + ny * rise),
@@ -430,7 +480,7 @@ function botanical(f, t, bloom, mx, my, near, waves) {
   const big = kind >= hibiscus;
   const spread = bloom + (big ? 0.32 : 0.21);
   const reach = min(
-    big ? 1.56 : 2.3,
+    kind >= orchid ? 1.44 : big ? 1.55 : 2.3,
     spread * (big ? 0.86 : 1.05) + 0.7 * brush + 0.86 * open,
   );
   const r = f.r * reach,
@@ -464,7 +514,7 @@ function botanical(f, t, bloom, mx, my, near, waves) {
       const a = phase + i * 1.34,
         c = cos(a),
         s = sin(a),
-        l = 0.33 + 0.065 * i;
+        l = (kind >= orchid ? 0.55 : 0.41) + 0.064 * i;
       unfurl(
         leaf,
         baseX,
@@ -484,7 +534,18 @@ function botanical(f, t, bloom, mx, my, near, waves) {
     }
   }
   for (let i = 0; i < count; i++) {
-    const a = (tau * i) / count + phase + 0.09 * open + 0.055 * nod;
+    // Phalaenopsis symmetry: dorsal and lateral sepals, two wings,
+    // and a raised contrasting lip. A lotus spirals toward the center.
+    const shape =
+      kind === orchid ? (i < 3 ? sepal : i === 5 ? lip : orchid) : kind;
+    const tier = kind === lotus ? i / 19 : 0;
+    const angle =
+      kind === orchid
+        ? [0, 2.32, -2.32, 1.23, -1.23, PI][i]
+        : kind === lotus
+          ? i * 2.39996
+          : (tau * i) / count;
+    const a = angle + phase + 0.09 * open + 0.055 * nod;
     const c = cos(a),
       s = sin(a);
     const fu = c * ux + s * vx,
@@ -497,12 +558,17 @@ function botanical(f, t, bloom, mx, my, near, waves) {
     const length =
       kind === tulip
         ? 0.78 + 0.22 * alt + 0.105 * open
-        : 1 + 0.047 * sin(a * 3.7 + phase);
+        : 1 - tier * 0.63 + 0.047 * sin(a * 3.7 + phase);
     const fold =
       bend +
+      tier * 0.46 -
+      (shape === sepal ? 0.075 : 0) +
       0.036 * sin(phase * 2 + t * 1.5 + i) +
       (kind === tulip ? 0.032 * alt : 0);
-    const h = kind === tulip ? 0.99 - 0.18 * open - 0.105 * alt : 1;
+    const h =
+      kind === tulip
+        ? 0.99 - 0.18 * open - 0.105 * alt
+        : 1 + tier * 0.28 - (kind === lotus ? 0.34 * open : 0);
     const light =
       lum *
       (0.957 -
@@ -511,7 +577,7 @@ function botanical(f, t, bloom, mx, my, near, waves) {
         0.075 * alt +
         0.035 * cos(i * 2 + phase));
     unfurl(
-      kind,
+      shape,
       x,
       y,
       z,
@@ -527,11 +593,27 @@ function botanical(f, t, bloom, mx, my, near, waves) {
       light,
     );
   }
-  const hz = kind === tulip ? 0.52 : kind === hibiscus ? 0.2 : 0.13;
+  const hz =
+    kind === lotus
+      ? 0.5
+      : kind === orchid
+        ? 0.295
+        : kind === tulip
+          ? 0.52
+          : kind === hibiscus
+            ? 0.2
+            : 0.13;
   const ax = x + radius * nx * hz,
     ay = y + radius * ny * hz,
     az = z + r * nz * hz;
-  const button = kind === passion ? 0.27 : kind === hibiscus ? 0.14 : 0.205;
+  const button =
+    kind === orchid
+      ? 0.1
+      : kind === passion
+        ? 0.27
+        : kind === hibiscus
+          ? 0.14
+          : 0.205;
   disc(
     ax,
     ay,
@@ -576,7 +658,7 @@ function botanical(f, t, bloom, mx, my, near, waves) {
       0xff117bff,
     );
   }
-  const dots = big ? 16 : 6;
+  const dots = kind === orchid ? 5 : big ? 16 : 6;
   for (let j = 0; j < dots; j++) {
     const a = j * 2.39996,
       dr = 0.195 * sqrt(j / dots),
@@ -881,8 +963,8 @@ function galaxy(t, energy, mx, my, proximity, pulse, impacts) {
 
 // A shallow refractive body with a moving caustic pattern. This lookup is
 // indexed by the projected surface normal. It contains no chrome environment.
-const density = 288,
-  cols = 48,
+const density = 256,
+  cols = 40,
   stride = 5;
 let liquid = null,
   pool = null,
@@ -920,21 +1002,28 @@ function sunlight() {
 function waterColor(x, y) {
   const r2 = min(1, x * x + y * y),
     z = sqrt(1 - r2);
-  // Light on the underside is focused by the concave side of the stream.
-  const fresnel = r2 ** 4,
-    upper = -0.55 * x - 0.835 * y,
-    facing = upper * 0.56 + z * 0.83;
-  const depthTint = 0.52 + 0.26 * y - 0.18 * x + 0.17 * z;
-  const edge = 1 - 0.8 * r2 ** 19;
-  const rim = 174 * Math.exp(-(((r2 - 0.935) / 0.035) ** 2));
-  const sky = 96 * Math.exp(-(((upper - 0.78) * 11) ** 2)) * r2;
-  const glint = 205 * max(0, facing) ** 85 + sky + rim;
-  const deep = 1 - 0.29 * fresnel;
-  return rgb(
-    (6 + 63 * depthTint + glint) * edge,
-    (115 + 150 * depthTint + glint) * edge * deep,
-    (183 + 73 * depthTint + glint) * edge * sqrt(deep),
+  // A diffuse sky transmits through a shallow aqua core. At grazing
+  // incidence the underside turns deep teal, then catches a narrow white lip.
+  const sun = -0.51 * x - 0.86 * y,
+    side = 0.86 * x - 0.51 * y;
+  const soft = Math.exp(-((sun - 0.29) ** 2) * 7) * (0.5 + 0.5 * z);
+  const band = Math.exp(-((r2 - 0.76 + sun * 0.078) ** 2) * 42);
+  const sky =
+    Math.exp(-((sun - 0.61 + side * 0.19) ** 2) * 98) * (0.7 + 0.3 * z);
+  const refract = Math.exp(-((sun + 0.62 + side * 0.14) ** 2) * 45);
+  const lip = Math.exp(-((r2 - 0.942) ** 2) * 780);
+  const glint =
+    133 * sky +
+    167 * lip +
+    61 * refract +
+    155 * max(0, sun * 0.5 + z * 0.866) ** 140;
+  const depth = 1 - 0.62 * band - 0.27 * r2;
+  const c = rgb(
+    (15 + soft * 123 + z * 26) * depth + glint,
+    (168 + soft * 64 + z * 21) * (0.38 + 0.62 * depth) + glint,
+    (201 + soft * 42 + z * 8) * (0.54 + 0.46 * depth) + glint,
   );
+  return (c & 0xffffff) | (min(255, 165 + 85 * r2 + glint * 0.43) << 24);
 }
 function bead(x, y, z, r, inside) {
   const left = max(0, Math.ceil(x - r)),
@@ -948,7 +1037,7 @@ function bead(x, y, z, r, inside) {
       const idx = j * side + i;
       if (z < depth[idx]) continue;
       depth[idx] = z;
-      const edge = 1 - 0.72 * d * d * d;
+      const edge = 1 - 0.42 * d * d * d;
       const point = max(0, 1 - 8 * ((u + 0.33) ** 2 + (v + 0.5) ** 2));
       const bounce = max(0, 1 - 7 * ((u - 0.25) ** 2 + (v - 0.59) ** 2));
       const gleam =
@@ -1020,17 +1109,12 @@ function fillTriangle(i, j, k) {
       if (z < depth[idx]) continue;
       depth[idx] = z;
       const base = pool[(v | 0) * N + (u | 0)];
-      const dx = q * frequency + shiftX + 0.3 * u + 0.12 * v,
-        dy = row * frequency + shiftY + 0.3 * v - 0.14 * u;
+      const dx = q * frequency + shiftX + 0.17 * u + 0.08 * v,
+        dy = row * frequency + shiftY + 0.16 * v - 0.07 * u;
       const sparkle =
-        cells[((dy & 255) << 8) + (dx & 255)] +
-        0.43 *
-          cells[
-            (((dy * 1.72 - shiftX * 0.94) & 255) << 8) +
-              ((dx * 1.72 + shiftY * 1.6) & 255)
-          ];
-      // Vary absorption with depth and leave a hint of the sky behind the surface.
-      const shade = 0.935 + z * 0.073;
+        cells[((dy & 255) << 8) + (dx & 255)] *
+        (0.29 + (0.37 * (base & 255)) / 255);
+      const shade = 0.955 + z * 0.066;
       const red = min(255, ((base & 255) + sparkle * 0.91) * shade);
       const green = min(255, (((base >> 8) & 255) + sparkle * 0.85) * shade);
       const blue = min(255, (((base >> 16) & 255) + sparkle * 0.64) * shade);
@@ -1038,7 +1122,7 @@ function fillTriangle(i, j, k) {
         red |
         (green << 8) |
         (blue << 16) |
-        (min(255, 235 + sparkle * 0.28 + abs(z) * 4) << 24);
+        (min(255, (base >>> 24) + sparkle * 0.55 + abs(z) * 7) << 24);
     }
   }
 }
@@ -1062,7 +1146,7 @@ function poolWaves(impacts) {
     });
 }
 function breakSurface({ x, y, age, pressure, seed }) {
-  const r = scale * pressure * 0.81;
+  const r = scale * pressure * 0.6;
   if (r < 1.5) return;
   const px = mid + scale * x,
     py = mid + scale * y;
@@ -1082,8 +1166,8 @@ function breakSurface({ x, y, age, pressure, seed }) {
       const edge =
         sqrt(d2) -
         0.87 -
-        0.059 * sin(5 * a + seed + age * 9) -
-        0.063 * sin(3 * a - age * 6);
+        0.043 * sin(5 * a + seed + age * 9) -
+        0.097 * sin(3 * a - age * 6);
       if (edge < 0) {
         pixels[k] = 0;
         depth[k] = -8;
@@ -1102,9 +1186,9 @@ function breakSurface({ x, y, age, pressure, seed }) {
   }
 }
 function water(t, energy, mx, my, proximity, pulse, impacts) {
-  shiftX = t * 22;
-  shiftY = t * 17;
-  frequency = (1.32 / scale) * 115;
+  shiftX = t * 12;
+  shiftY = t * 9;
+  frequency = 72 / scale;
   const waves = poolWaves(impacts);
   const force = 0.29 * proximity + 0.72 * energy;
   const pressing = energy * 0.52 + proximity * 0.16;
@@ -1118,16 +1202,16 @@ function water(t, energy, mx, my, proximity, pulse, impacts) {
         (((i % N) + 0.5) * 2) / N - 1,
         ((((i / N) | 0) + 0.5) * 2) / N - 1,
       );
-    for (let i = 0; i < 360; i++) {
+    for (let i = 0; i < 160; i++) {
       const a = rand() * tau,
         f = frames[(rand() * rings) | 0];
       drops.push({
         f,
         n: surface(f, a),
-        inside: i >= 116,
+        inside: i >= 25,
         radius:
-          i >= 116 ? 0.009 + rand() ** 3 * 0.028 : 0.014 + rand() ** 3 * 0.12,
-        offset: i >= 116 ? 0.6 : 0.666 + rand() ** 2 * 0.5,
+          i >= 25 ? 0.009 + rand() ** 3 * 0.028 : 0.012 + rand() ** 3 * 0.069,
+        offset: i >= 25 ? 0.6 : 0.666 + rand() ** 2 * 0.5,
         phase: rand() * tau,
       });
     }
@@ -1136,7 +1220,7 @@ function water(t, energy, mx, my, proximity, pulse, impacts) {
   for (let i = 0; i < density; i++) {
     const f = frames[Math.round((i * rings) / density)],
       b = (tau * i) / density;
-    const flow = t * 1.56 - 10 * b,
+    const flow = t * 1.22 - 8 * b,
       eddy = sin(b * 9 + 0.89 * t);
     for (let j = 0; j < cols; j++) {
       const a = (tau * j) / cols,
@@ -1145,7 +1229,7 @@ function water(t, energy, mx, my, proximity, pulse, impacts) {
         p = (i * cols + j) * stride;
       const q = flow + 3 * a + 1.4 * eddy + sin(4 * a + t);
       const w = 2 * flow - 5 * a + 2 * sin(b * 5 - t) + cos(a * 3 - t);
-      const ripple = 0.8 * sin(q) + 0.42 * cos(w);
+      const ripple = 0.73 * sin(q) + 0.29 * cos(w);
       const nx = f.u[0] * c + f.v[0] * s,
         ny = f.u[1] * c + f.v[1] * s,
         nz = f.u[2] * c + f.v[2] * s;
@@ -1188,18 +1272,21 @@ function water(t, energy, mx, my, proximity, pulse, impacts) {
       );
       const radius =
         0.572 +
-        (0.054 + 0.02 * energy) * ripple +
+        (0.038 + 0.02 * energy) * ripple +
         0.024 * sin(4 * b + 2 * a - t) +
-        (0.16 + 0.13 * energy) * jets ** 2 +
+        (0.045 + 0.15 * energy) * jets ** 2 +
         0.11 * wake +
         chop;
       const tangent =
-        0.126 * cos(q) -
-        0.082 * sin(w) +
-        0.046 * cos(5 * flow + 7 * a) +
+        0.081 * cos(q) -
+        0.055 * sin(w) +
+        0.016 * cos(5 * flow + 7 * a) +
         0.13 * wake;
       const crosswave =
-        -0.145 * cos(q) - 0.08 * sin(w) + 0.06 * sin(3 * w + 0.4) + 0.06 * wake;
+        -0.089 * cos(q) -
+        0.054 * sin(w) +
+        0.019 * sin(3 * w + 0.4) +
+        0.06 * wake;
       const u = c - crosswave * s,
         v = s + crosswave * c;
       let x = f.p[0] + radius * (f.u[0] * c + f.v[0] * s);

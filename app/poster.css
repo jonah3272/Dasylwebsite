@@ -580,7 +580,7 @@ header .pill {
   }
 }
 
-/* Four materials. The interaction target is independent of the switcher. */
+/* Finish selector. The interaction target is independent of the switcher. */
 .swatch-fallback {
   position: absolute;
   inset: 0;
@@ -803,5 +803,104 @@ header .pill {
   }
   .opening .quick-services a {
     font-size: clamp(0.82rem, 2vw, 0.94rem);
+  }
+}
+/* The full studio signature and its small optical mark. */
+header .logo {
+  transform: none;
+  display: flex;
+  width: clamp(66px, 6.4vw, 132px);
+}
+header .logo svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.identity h1 > span + span {
+  font-size: 0.475em;
+  letter-spacing: -0.045em;
+  margin-top: -0.19em;
+  margin-left: 0.034em;
+}
+.identity h1 > span:first-child {
+  font-size: 1.11em;
+  letter-spacing: -0.05em;
+}
+.identity p {
+  margin-top: 1.8vw;
+}
+.samples button .dds-swatch {
+  background: linear-gradient(135deg, #3f3c47, #0b0811 70%);
+  display: grid;
+  place-items: center;
+}
+.dds-swatch svg {
+  width: 78%;
+  fill: white;
+}
+.monogram {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+  transform-style: preserve-3d;
+}
+.monogram svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.opening[data-finish="4"] .object > :not(.monogram) {
+  visibility: hidden;
+}
+.opening[data-finish="4"] .monogram {
+  visibility: visible;
+  animation: stamp-in 0.72s var(--spring) backwards;
+}
+.opening[data-finish="4"] .atmosphere {
+  filter: hue-rotate(123deg) saturate(0.86);
+}
+.opening[data-finish="4"] .bloom-grip:not([data-held]) span {
+  opacity: 1;
+  translate: 0;
+}
+@keyframes stamp-in {
+  from {
+    opacity: 0;
+    scale: 0.72;
+    rotate: 14deg;
+  }
+}
+@media (min-width: 621px) {
+  .opening .identity {
+    padding-top: 2.15vw;
+  }
+  .samples {
+    gap: clamp(7px, 1vw, 24px);
+  }
+}
+@media (max-width: 620px) {
+  .identity h1 {
+    font-size: min(24vw, 9.1rem);
+  }
+  .identity h1 > span {
+    display: block;
+  }
+  .identity h1 > span + span {
+    margin-top: -0.15em !important;
+  }
+  .identity p {
+    margin-top: 3vw;
+  }
+  .samples button {
+    width: 20%;
+    font-size: clamp(0.66rem, 2.9vw, 0.82rem);
+  }
+  .opening .bloom-grip span {
+    font-size: clamp(0.61rem, 2.93vw, 0.73rem);
+  }
+}
+@media (max-width: 370px) {
+  header .logo {
+    width: 54px;
   }
 }
