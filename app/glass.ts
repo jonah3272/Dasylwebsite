@@ -1,11 +1,24 @@
 // Each surface is a tube swept along a closed curve. A turn around the
 // tangent gives the normal, so specular reflections stay smooth at the seams.
+export type Field = {
+  x: number;
+  y: number;
+  pull: number;
+  ax: number;
+  ay: number;
+  age: number;
+};
 export const vertex = `
 precision highp float;
 attribute vec2 uv;
 uniform vec3 spin;
 uniform float localSpin;
 uniform float form;
+#ifdef BLOOM
+uniform vec3 magnet;
+uniform vec3 tap;
+varying float prism;
+#endif
 varying vec3 normal;
 varying vec3 position;
 varying float light;
@@ -56,6 +69,25 @@ void main(){
   light=1./(1.+occlusion*.96);
   position=turn(p);
   normal=turn(n);
+#ifdef BLOOM
+  // A magnetic pinch bends both the silhouette and the reflected strip lights.
+  vec2 dv=magnet.xy-position.xy;
+  float pull=magnet.z/(1.+dot(dv,dv)*1.8);
+  position.xy+=.63*pull*dv;
+  normal.xy-=.68*pull*dv;
+  prism=pull*.95;
+  if(tap.z<1.65) {
+    vec2 dp=position.xy-tap.xy;
+    float dist=length(dp);
+    vec2 radial=dp/max(.001,dist);
+    float phase=dist-5.4*tap.z;
+    float env=(1.-smoothstep(.56,1.65,tap.z))*smoothstep(0.,.095,tap.z)/(1.+1.6*phase*phase);
+    float ripple=env*sin(phase*5.);
+    position+=normal*(.21*ripple);
+    normal=normalize(normal-vec3(radial,0.)*(.74*env*cos(phase*5.)));
+    prism+=env*2.6+1.15*ripple;
+  }
+#endif
   gl_Position=vec4(position.xy/4.02,-position.z/6.,1.);
 }`;
 
@@ -66,6 +98,9 @@ varying vec3 position;
 varying float light;
 uniform float time;
 uniform vec3 hue;
+#ifdef BLOOM
+varying float prism;
+#endif
 float strip(float x,float w,float blur) {
   return 1.-smoothstep(w,w+blur,abs(x));
 }
@@ -91,7 +126,7 @@ void main(){
   sky+=vec3(.29,.31,.32)*strip(v+.55,.009,.073);
 
   // The base coat reflects petrol blue, turquoise, peach, violet and pearl.
-  float h=1.8*n.x+1.95*n.y+3.16*rim+.82*position.x-.66*position.y+.85*v+t;
+  float h=1.8*n.x+1.95*n.y+3.16*rim+.82*position.x-.66*position.y+.85*v+t+prism;
   vec3 spectral=.52+.48*cos(h+hue);
   spectral.g+=.22*spectral.r;
   spectral.b+=.11*spectral.g;
@@ -214,6 +249,8 @@ export function createGlass(canvas: HTMLCanvasElement, hero: boolean) {
   const time = gl.getUniformLocation(program, "time");
   const form = gl.getUniformLocation(program, "form");
   const hue = gl.getUniformLocation(program, "hue");
+  const magnet = gl.getUniformLocation(program, "magnet");
+  const tap = gl.getUniformLocation(program, "tap");
   return {
     draw(
       t: number,
@@ -223,6 +260,7 @@ export function createGlass(canvas: HTMLCanvasElement, hero: boolean) {
       shape: number,
       palette: number[],
       local: number,
+      field?: Field,
     ) {
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -231,6 +269,10 @@ export function createGlass(canvas: HTMLCanvasElement, hero: boolean) {
       gl.uniform3fv(hue, palette);
       gl.uniform1f(form, shape);
       gl.uniform1f(time, t);
+      if (field) {
+        gl.uniform3f(magnet, field.x, field.y, field.pull);
+        gl.uniform3f(tap, field.ax, field.ay, field.age);
+      }
       gl.drawElements(gl.TRIANGLES, cells.length, gl.UNSIGNED_SHORT, 0);
     },
     dispose() {

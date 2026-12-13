@@ -767,3 +767,41 @@ header .pill {
     display: none;
   }
 }
+
+/* Extra room for petals and spray. The canvas never captures touch or scroll. */
+.chrome .object .spray {
+  inset: -20%;
+  width: 140%;
+  height: 140%;
+  opacity: 1;
+}
+
+/* The gesture prompt has its own space between the flower and the links. */
+@media (min-width: 621px) {
+  .intro {
+    --cue-gap: clamp(20px, 2.05vw, 44px);
+    padding-bottom: var(--cue-gap);
+  }
+  .opening .base-line {
+    bottom: calc(1vw - var(--cue-gap));
+  }
+  .opening .bloom-grip span {
+    bottom: -9%;
+    right: auto;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  .opening .bloom-grip span:before {
+    display: none;
+  }
+}
+
+@media (min-width: 621px) and (max-width: 800px) {
+  .opening .base-line {
+    gap: 1.7vw;
+    font-size: clamp(0.81rem, 1.95vw, 0.92rem);
+  }
+  .opening .quick-services a {
+    font-size: clamp(0.82rem, 2vw, 0.94rem);
+  }
+}

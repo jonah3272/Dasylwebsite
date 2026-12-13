@@ -219,7 +219,11 @@
   }
   // For a rigid bloom, local occlusion stays constant as it rotates.
   let lit = false;
-  function build(form, ax, ay, az, local = 0) {
+  function build(form, ax, ay, az, local = 0, field) {
+    const touching = hero && field && (field.pull > 0.002 || field.age < 1.65);
+    const impulse = touching
+      ? (1 - smooth(0.56, 1.65, field.age)) * smooth(0, 0.095, field.age)
+      : 0;
     const cl = Math.cos(local),
       sl = Math.sin(local);
     const w0 = Math.max(0, 1 - Math.min(form, 3 - form)),
@@ -297,10 +301,41 @@
         mesh[a] = size * 0.5 + x * scale;
         mesh[a + 1] = size * 0.5 - y * scale;
         mesh[a + 2] = z;
-        const project = L / Math.sqrt(Math.max(0.7, 1 + nz));
-        mesh[a + 3] = M + project * nx;
-        mesh[a + 4] = M + project * ny;
-        mesh[a + 6] = nz;
+        let rx = nx,
+          ry = ny,
+          rz = nz;
+        if (touching) {
+          const dx = field.x - x,
+            dy = field.y - y,
+            pull = field.pull / (1 + 1.8 * (dx * dx + dy * dy));
+          mesh[a] += scale * 0.63 * pull * dx;
+          mesh[a + 1] -= scale * 0.63 * pull * dy;
+          rx -= 0.68 * pull * dx;
+          ry -= 0.68 * pull * dy;
+          if (impulse) {
+            const px = x - field.ax,
+              py = y - field.ay,
+              d = Math.max(0.001, Math.sqrt(px * px + py * py)),
+              q = d - 5.4 * field.age;
+            const env = impulse / (1 + 1.6 * q * q),
+              dr = 0.21 * env * Math.sin(5 * q),
+              slope = (0.74 * env * Math.cos(5 * q)) / d;
+            mesh[a] += scale * nx * dr;
+            mesh[a + 1] -= scale * ny * dr;
+            mesh[a + 2] += nz * dr;
+            rx -= slope * px;
+            ry -= slope * py;
+          }
+          const k =
+            1 / Math.max(0.00001, Math.sqrt(rx * rx + ry * ry + rz * rz));
+          rx *= k;
+          ry *= k;
+          rz *= k;
+        }
+        const project = L / Math.sqrt(Math.max(0.7, 1 + rz));
+        mesh[a + 3] = M + project * rx;
+        mesh[a + 4] = M + project * ry;
+        mesh[a + 6] = rz;
         if (hero && lit) continue;
         let occlusion = 0;
         for (let k = 0; k < path.length; k += 57) {
@@ -451,7 +486,9 @@
         4096) /
       tau;
     step = ((8.04 / size) * 4096) / tau;
-    build(form, x, y, z, data.local);
+    if (hero && data.field?.age < 1.65)
+      phase += 1610 * Math.sin((Math.PI * data.field.age) / 1.65);
+    build(form, x, y, z, data.local, data.field);
     lit = true;
     for (let i = 0; i < rings; i++)
       for (let j = 0; j < sides; j++) {

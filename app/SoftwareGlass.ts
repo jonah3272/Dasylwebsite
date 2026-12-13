@@ -1,3 +1,4 @@
+import type { Field } from "./glass";
 // Reuse the same transferable buffer between frames, and never queue a
 // second draw while the software renderer is still preparing the first.
 export function softwareGlass(
@@ -8,7 +9,7 @@ export function softwareGlass(
 ) {
   const ctx = canvas.getContext("2d", { alpha: true });
   if (!ctx || typeof Worker === "undefined") return null;
-  const worker = new Worker("/chrome-worker.js?v=2", {
+  const worker = new Worker("/chrome-worker.js?v=3", {
     name: hero ? "bloom" : "playground",
   });
   // On machines with slower software rasterization, keep the rotation
@@ -72,6 +73,7 @@ export function softwareGlass(
       // Euler roll can jump by π when a drag crosses a pole. Only compensate
       // for the underlying continuous roll between completed worker frames.
       roll = z,
+      field?: Field,
     ) {
       if (closed) return;
       requestedRoll = roll;
@@ -82,7 +84,7 @@ export function softwareGlass(
       const width = Math.min(size, target);
       started = performance.now();
       worker.postMessage(
-        { width, time, x, y, z, form, hue, buffer, local },
+        { width, time, x, y, z, form, hue, buffer, local, field },
         buffer ? [buffer] : [],
       );
       buffer = undefined;

@@ -43,7 +43,21 @@ export function blossomSize(size: number, horizontal: number) {
   return Math.min(2.42, Math.max(0.21, size + horizontal * 3.85));
 }
 
+// Positions are in projected model units, frozen at contact so the wavefront
+// doesn't chase the cursor. At most three wavefronts can overlap.
+export type Impact = { x: number; y: number; age: number; seed: number };
 export class Spin {
+  impacts: Impact[] = [];
+  private serial = 0;
+  strike(x: number, y: number) {
+    this.pulse = 1;
+    this.impacts.unshift({ x, y, age: 0, seed: ++this.serial });
+    if (this.impacts.length > 3) this.impacts.pop();
+  }
+  clearWaves() {
+    this.impacts.length = 0;
+    this.pulse = 0;
+  }
   bloom = 1;
   targetBloom = 1;
   pointerX = 0;
@@ -59,6 +73,12 @@ export class Spin {
     this.proximity +=
       ((this.hover ? 1 : 0) - this.proximity) * (1 - Math.exp(-dt * 12));
     this.pulse *= Math.exp(-dt * 3.1);
+    for (const wave of this.impacts) wave.age += dt;
+    while (
+      this.impacts.length &&
+      this.impacts[this.impacts.length - 1].age > 2.35
+    )
+      this.impacts.pop();
   }
   rotation = identity;
   held = false;
@@ -122,7 +142,7 @@ export class Spin {
   }
   reset() {
     this.targetBloom = 1;
-    this.pulse = 0;
+    this.clearWaves();
     this.release(Infinity);
     this.age = 1;
   }

@@ -76,3 +76,26 @@ test("garden drags open and close the flowers, including reversals at both limit
   s.follow(1);
   assert.ok(Math.abs(s.bloom - 1) < 0.001);
 });
+
+test("successive taps retain their own coordinates and expire independently", () => {
+  const spin = new Spin();
+  spin.strike(1, -2);
+  spin.follow(0.13);
+  spin.pointerX = -3;
+  spin.strike(0, 0);
+  assert.deepEqual(
+    spin.impacts.map((w) => [w.age, w.x, w.y]),
+    [
+      [0, 0, 0],
+      [0.13, 1, -2],
+    ],
+  );
+  spin.follow(2.3);
+  assert.equal(spin.impacts.length, 1);
+  for (let i = 0; i < 15; i++) spin.strike(i, -i);
+  assert.equal(spin.impacts.length, 3);
+  assert.equal(spin.impacts[0].x, 14);
+  spin.reset();
+  assert.equal(spin.impacts.length, 0);
+  assert.equal(spin.pulse, 0);
+});

@@ -31,6 +31,11 @@ export function Poster({ es }: { es: boolean }) {
     return () => window.removeEventListener("pageshow", restore);
   }, []);
   function choose(id: number) {
+    if (id === material.current) {
+      // A repeat tap on a swatch plays its effect from the centre.
+      hero.current?.querySelector<HTMLButtonElement>(".bloom-grip")?.click();
+      return;
+    }
     material.current = id;
     show(id);
     try {

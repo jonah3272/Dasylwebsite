@@ -77,3 +77,53 @@ for (const id of [2, 3]) {
     },
   );
 }
+
+const strike = (age, x = 1.86, y = -0.72) => [{ x, y, age, seed: 1 }];
+test("a splash displaces water exactly at contact and the cavity closes", () => {
+  const base = { width: 640, x: 0.34, y: -0.29, z: 0.32, time: 2.31, id: 2 };
+  const count = (impacts) => {
+    const px = new Uint32Array(render({ ...base, impacts }));
+    const x = Math.round(320 + (1.86 * 640) / 8.04),
+      y = Math.round(320 - (0.72 * 640) / 8.04);
+    let area = 0;
+    for (let j = y - 15; j < y + 15; j++)
+      for (let i = x - 15; i < x + 15; i++) if (px[i + j * 640]) area++;
+    return area;
+  };
+  assert.ok(count([]) > 850);
+  assert.ok(count(strike(0.15)) < 80);
+  assert.ok(count(strike(0.85)) > 800);
+});
+test("one tap propagates and dissipates without changing the resting pose", () => {
+  for (const id of [1, 2, 3]) {
+    const draw = (impacts) => hash(render({ ...pose, id, impacts }));
+    const idle = draw([]);
+    const wave = draw(strike(0.4));
+    assert.notEqual(wave, idle);
+    assert.notEqual(wave, draw(strike(0.4, -1.86)));
+    assert.notEqual(wave, draw(strike(0.71)));
+    assert.equal(draw(strike(2.34)), idle);
+  }
+});
+test("tall tulips and petals stay inside the frame at full bloom", () => {
+  for (let i = 0; i < 12; i++) {
+    const width = 462;
+    const px = new Uint32Array(
+      render({
+        ...pose,
+        width,
+        id: 1,
+        x: 0.65 * Math.cos(i * 0.76),
+        z: i * 0.54,
+        bloom: 2.42,
+        impacts: strike(0.45),
+      }),
+    );
+    for (let j = 0; j < width; j++) {
+      assert.equal(
+        px[j] | px[px.length - 1 - j] | px[j * width] | px[(j + 1) * width - 1],
+        0,
+      );
+    }
+  }
+});

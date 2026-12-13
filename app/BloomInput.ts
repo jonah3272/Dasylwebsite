@@ -6,6 +6,7 @@ export function bindBloom(
   spin: Spin,
   render: () => void,
   material: { current: number },
+  sculpture: HTMLElement,
 ) {
   const events = new AbortController();
   const { signal } = events;
@@ -189,8 +190,13 @@ export function bindBloom(
       const y = e.detail ? (e.clientY - box.top) / box.height - 0.5 : 0;
       spin.pointerX = x;
       spin.pointerY = y;
-      spin.pulse = 1;
-      const impulse = material.current ? 0.34 : 1;
+      const frame = sculpture.getBoundingClientRect();
+      spin.strike(
+        e.detail ? ((e.clientX - frame.left) / frame.width - 0.5) * 8.04 : 0,
+        e.detail ? ((e.clientY - frame.top) / frame.height - 0.5) * 8.04 : 0,
+      );
+      // Leave enough time for the splash to close at the point of contact.
+      const impulse = [0.68, 0.24, 0.08, 0.32][material.current];
       spin.flick((x < -0.06 ? -1 : 1) * impulse, (y || -0.28) * impulse);
       render();
     },

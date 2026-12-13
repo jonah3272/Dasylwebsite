@@ -5,12 +5,19 @@ import { useScrollScene, limit, quietMode, motionPreference } from "./Motion";
 import { softwareGlass } from "./SoftwareGlass";
 import { Spin, pose as spinPose } from "./Spin";
 import { surfaces } from "./Surfaces";
+import { sprayLayer } from "./Spray";
 import { bindBloom } from "./BloomInput";
 const cues = [
-  ["Drag to spin", "Gira la flor"],
-  ["← Shrink · Grow →", "← Más pequeñas · Más grandes →"],
-  ["Touch the water", "Toca el agua"],
-  ["Scatter the particles", "Dispersa las partículas"],
+  [
+    "Tap to ripple · Drag to spin",
+    "Toca para crear ondas · Arrastra para girar",
+  ],
+  [
+    "← Shrink · Tap to bloom · Grow →",
+    "← Reducir · Toca para florecer · Ampliar →",
+  ],
+  ["Tap to splash", "Toca para salpicar"],
+  ["Tap to scatter", "Toca para dispersar"],
 ];
 export function Sculpture({
   active,
@@ -40,10 +47,13 @@ export function Sculpture({
     const el = host.current!;
     const spin = new Spin();
     const layer = surfaces(el);
+    const spray = sprayLayer(el.querySelector<HTMLCanvasElement>(".spray")!);
+    let finish = material.current;
+    let revealGarden = 1;
     let energy = 0,
       materialTime = 0;
     const detach = grip.current
-      ? bindBloom(grip.current, spin, resume, material)
+      ? bindBloom(grip.current, spin, resume, material, el)
       : null;
     const canvas = el.querySelector("canvas")!;
     const fallbackEl = el.querySelector<HTMLElement>(".offline")!;
@@ -133,7 +143,15 @@ export function Sculpture({
       const roll = clock * 0.366 + 0.062 * Math.sin(clock * 1.13);
       const az = 0.45 + roll + scroll * 1.48;
       const selected = material.current;
+      if (selected !== finish) {
+        spin.clearWaves();
+        finish = selected;
+        if (selected === 1 && !calm) revealGarden = 0;
+      }
       spin.follow(dt);
+      spray.paint(selected, spin.impacts, size, calm);
+      const mx = (spin.pointerX - spin.offsetX) * 6.75;
+      const my = (spin.pointerY - spin.offsetY) * 6.75;
       if (gl || cpu || selected) {
         const rotated = spin.moving
           ? spinPose(spin.rotation, ax, ay, az)
@@ -146,6 +164,10 @@ export function Sculpture({
           (1 - Math.exp(-dt * (spin.held ? 8 : 2.5)));
         materialTime += dt * (calm ? 0.4 : 1);
         if (selected) {
+          if (selected === 1)
+            revealGarden = spin.held
+              ? 1
+              : Math.min(1, revealGarden + dt * 1.27);
           layer.draw(
             selected,
             materialTime,
@@ -156,9 +178,10 @@ export function Sculpture({
             az,
             energy,
             {
-              bloom: spin.bloom,
-              mx: (spin.pointerX - spin.offsetX) * 6.75,
-              my: (spin.pointerY - spin.offsetY) * 6.75,
+              bloom: spin.bloom * (1 - 0.84 * (1 - revealGarden) ** 2),
+              mx,
+              my,
+              impacts: spin.impacts,
               proximity: spin.proximity,
               pulse: spin.pulse,
             },
@@ -166,11 +189,31 @@ export function Sculpture({
           );
         } else {
           layer.chrome();
+          const hit = spin.impacts[0];
+          const field = {
+            x: mx,
+            y: -my,
+            pull: 0.44 * spin.proximity + energy * 0.56,
+            ax: hit?.x ?? 0,
+            ay: -(hit?.y ?? 0),
+            age: hit?.age ?? 3,
+          };
           if (gl) {
-            gl.draw(t, pitch, swivel, bank, form, color, local);
+            gl.draw(t, pitch, swivel, bank, form, color, local, field);
             ready();
           } else
-            cpu?.draw(t, pitch, swivel, bank, form, color, size, local, az);
+            cpu?.draw(
+              t,
+              pitch,
+              swivel,
+              bank,
+              form,
+              color,
+              size,
+              local,
+              az,
+              field,
+            );
         }
       } else {
         layer.chrome();
@@ -275,6 +318,7 @@ export function Sculpture({
         <canvas className="software" width="1" height="1" />
         <canvas className="organic" width="1" height="1" />
         <img alt="" className="swatch-fallback" />
+        <canvas className="spray" width="1" height="1" />
       </div>
       <button
         type="button"
@@ -283,14 +327,14 @@ export function Sculpture({
         aria-label={
           active === 1
             ? es
-              ? "Arrastra a la derecha para agrandar las flores y a la izquierda para reducirlas. También puedes usar las flechas."
-              : "Drag right to grow the flowers, left to shrink them. You can also use the arrow keys."
+              ? "Toca para hacer florecer el jardín. Arrastra a la derecha para agrandar las flores y a la izquierda para reducirlas. También puedes usar las flechas."
+              : "Tap to bloom. Drag right to grow the flowers, left to shrink them. You can also use the arrow keys."
             : active
               ? cues[active][es ? 1 : 0] +
                 (es ? " · Arrastra para girar" : " · Drag to spin")
               : es
-                ? "Arrastra para girar la flor o toca para darle impulso"
-                : "Drag to rotate the flower or tap to spin"
+                ? "Toca el cromo para crear ondas o arrastra para girar la flor"
+                : "Tap to send a ripple through the chrome or drag to spin"
         }
         aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Escape"
       >

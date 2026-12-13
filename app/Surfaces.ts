@@ -1,5 +1,6 @@
 // Render the living finishes off the main thread. Recycle the last pixel
 // buffer and discard obsolete material requests during a quick change.
+import type { Impact } from "./Spin";
 export function surfaces(host: HTMLElement) {
   const canvas = host.querySelector<HTMLCanvasElement>(".organic")!;
   const still = host.querySelector<HTMLImageElement>(".swatch-fallback")!;
@@ -58,7 +59,7 @@ export function surfaces(host: HTMLElement) {
         fail();
         return;
       }
-      worker = new Worker("/flower.mjs?v=2", {
+      worker = new Worker("/flower.mjs?v=3", {
         type: "module",
         name: "materials",
       });
@@ -121,6 +122,7 @@ export function surfaces(host: HTMLElement) {
         my: number;
         proximity: number;
         pulse: number;
+        impacts: Impact[];
       },
       rotation: string,
     ) {

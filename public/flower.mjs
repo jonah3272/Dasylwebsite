@@ -108,6 +108,7 @@ function blade(x, y, z, dx, dy, dz, r, shade, tip) {
   dz *= step;
   const offset = abs(dx) > abs(dy) ? side : 1;
   for (let i = 0; i <= count; i++, x += dx, y += dy, z += dz) {
+    if (x < 1 || y < 1 || x > side - 2 || y > side - 2) continue;
     const idx = ((y + 0.5) | 0) * side + ((x + 0.5) | 0);
     const color = i > count * 0.58 ? tip : shade;
     if (z > depth[idx]) {
@@ -150,37 +151,451 @@ function plant() {
     const bright = (0.52 + 0.69 * rand()) * local;
     stems.set([...pos, ...tip, n[0], n[1], n[2], hue, bright], 11 * i);
   }
-  const hues = [
-    [255, 254, 232],
-    [255, 255, 255],
-    [255, 184, 25],
-    [255, 249, 228],
-    [255, 95, 117],
-    [213, 171, 255],
-    [255, 235, 204],
+  // Scatter a few large specimens with space for their open petals,
+  // then sow smaller meadow flowers in the gaps between them.
+  const kinds = [
+    tulip,
+    passion,
+    hibiscus,
+    frangipani,
+    hibiscus,
+    tulip,
+    frangipani,
+    passion,
   ];
-  for (let i = 0; i < 293; i++) {
-    const f = frames[(rand() * rings) | 0],
-      n = surface(f, rand() * tau);
-    const pos = plus(f.p, n, 0.675 + rand() * 0.066),
-      axis = norm(plus(n, f.tangent, (rand() - 0.5) * 0.84)),
-      u = norm(cross(axis, f.tangent)),
-      v = cross(u, axis);
-    const k = (rand() * hues.length) | 0;
-    flowers.push({
-      pos,
-      n: axis,
-      u,
-      v,
-      hue: hues[k],
-      r: 0.058 + 0.12 * rand() ** 1.5,
-      count: k === 4 || k === 5 ? 6 : 9 + ((rand() * 5) | 0),
-      phase: rand() * tau,
-    });
+  for (let i = 0; i < 267; i++) {
+    const big = i < 75,
+      kind = big ? kinds[i % kinds.length] : i % 4 === 0 ? cosmos : daisy;
+    const r = big ? 0.234 + 0.1 * rand() : 0.061 + 0.11 * rand() ** 2;
+    for (let attempt = 0; attempt < 42; attempt++) {
+      const f = frames[(rand() * rings) | 0],
+        n = surface(f, rand() * tau);
+      const pos = plus(f.p, n, (big ? 0.703 : 0.68) + rand() * 0.058);
+      if (
+        flowers.some(
+          (b) =>
+            (b.pos[0] - pos[0]) ** 2 +
+              (b.pos[1] - pos[1]) ** 2 +
+              (b.pos[2] - pos[2]) ** 2 <
+            ((b.r + r) * (big ? 1.12 : 1)) ** 2,
+        )
+      )
+        continue;
+      const axis = norm(plus(n, f.tangent, (rand() - 0.5) * 0.8));
+      const u = norm(cross(axis, f.tangent)),
+        v = cross(u, axis);
+      flowers.push({
+        pos,
+        n: axis,
+        u,
+        v,
+        kind,
+        r,
+        phase: rand() * tau,
+        count: [12, 7, 5, 6, 12, 5][kind],
+      });
+      break;
+    }
   }
   grassReady = true;
 }
-function meadow(t, bloom, pulse) {
+// Petals are curved ribbons in each blossom's own tangent frame. Colour ramps
+// run from throat to lip, with finer veins recorded once in petal coordinates.
+const daisy = 0,
+  cosmos = 1,
+  hibiscus = 2,
+  tulip = 3,
+  passion = 4,
+  frangipani = 5,
+  leaf = 6;
+const flora = [
+  [
+    [254, 173, 13],
+    [255, 248, 205],
+    [255, 255, 251],
+  ],
+  [
+    [115, 10, 77],
+    [232, 79, 175],
+    [255, 190, 208],
+  ],
+  [
+    [59, 0, 32],
+    [237, 15, 63],
+    [255, 126, 92],
+  ],
+  [
+    [145, 16, 9],
+    [255, 91, 8],
+    [255, 220, 76],
+  ],
+  [
+    [108, 15, 107],
+    [175, 113, 253],
+    [246, 231, 255],
+  ],
+  [
+    [253, 110, 4],
+    [255, 216, 26],
+    [255, 255, 252],
+  ],
+  [
+    [5, 37, 17],
+    [10, 125, 57],
+    [152, 197, 47],
+  ],
+];
+const tissue = flora.map(([throat, body, edge], kind) => {
+  const swatch = new Uint32Array(128 * 128);
+  for (let j = 0; j < 128; j++)
+    for (let i = 0; i < 128; i++) {
+      const t = j / 127,
+        s = i / 63.5 - 1;
+      const veins = cos(35 * s + t * 3 + 2 * sin(s * 7)) * cos(9 * t + s);
+      const rib =
+        kind === leaf
+          ? 0.28 * max(0, 1 - abs(s) * 12) + 0.08 * cos(33 * t - abs(s) * 9)
+          : 0.035 * veins +
+            0.037 * sin(14 * s - 2 * t) +
+            0.07 * s * s -
+            0.1 * s;
+      const f = max(0, min(1, (t - 0.07 + 0.05 * veins) / 0.45));
+      const g =
+        kind === frangipani
+          ? min(1, t * 1.57 + s * 0.23)
+          : min(1, max(0, (t - 0.32) * 1.38 + 0.05 * veins));
+      const shine =
+        1 +
+        rib +
+        0.13 * max(0, 1 - abs(0.61 - s) * 6) +
+        0.12 * max(0, 1 - (1 - t) * 14);
+      const channel = (k) =>
+        ((throat[k] + (body[k] - throat[k]) * f) * (1 - g) + edge[k] * g) *
+        shine;
+      swatch[j * 128 + i] = rgb(channel(0), channel(1), channel(2));
+    }
+  return swatch;
+});
+// Two successive rows of a ribbon, packed as screen x, y, z and texture u,v.
+const strip = new Float64Array(50);
+function petalTriangle(a, b, c, swatch, lit) {
+  const m = strip;
+  if (m[a + 1] > m[b + 1]) {
+    const tmp = b;
+    b = a;
+    a = tmp;
+  }
+  if (m[b + 1] > m[c + 1]) {
+    const tmp = b;
+    b = c;
+    c = tmp;
+  }
+  if (m[a + 1] > m[b + 1]) {
+    const tmp = b;
+    b = a;
+    a = tmp;
+  }
+  const y = m[a + 1],
+    h = m[c + 1] - y;
+  const start = max(0, Math.ceil(y)),
+    end = min(side, Math.ceil(m[c + 1]));
+  if (start >= end) return;
+  const x = m[a],
+    l = m[b + 1] - y,
+    d = m[b] - x,
+    w = m[c] - x,
+    A = d * h - w * l;
+  if (abs(A) < 0.00001) return;
+  const dz = m[c + 2] - m[a + 2],
+    du = m[c + 3] - m[a + 3],
+    dv = m[c + 4] - m[a + 4];
+  const sz = ((m[b + 2] - m[a + 2]) * h - dz * l) / A,
+    su = ((m[b + 3] - m[a + 3]) * h - du * l) / A,
+    sv = ((m[b + 4] - m[a + 4]) * h - dv * l) / A;
+  for (let j = start; j < end; j++) {
+    const dy = j - y,
+      q = dy / h,
+      x0 = x + q * w,
+      x1 = dy < l ? x + (dy * d) / l : x + d + ((dy - l) * (w - d)) / (h - l);
+    const from = max(0, Math.ceil(min(x0, x1))),
+      to = min(side, Math.ceil(max(x0, x1))),
+      offset = from - x0;
+    let z = m[a + 2] + dz * q + sz * offset,
+      u = m[a + 3] + du * q + su * offset,
+      v = m[a + 4] + dv * q + sv * offset;
+    for (
+      let i = from, k = j * side + i;
+      i < to;
+      i++, k++, z += sz, u += su, v += sv
+    ) {
+      if (depth[k] >= z) continue;
+      depth[k] = z;
+      const col = swatch[((v | 0) << 7) + (u | 0)];
+      pixels[k] = rgb(
+        lit * (col & 255),
+        lit * ((col >> 8) & 255),
+        lit * ((col >> 16) & 255),
+      );
+    }
+  }
+}
+const outlines = flora.map((_, kind) => {
+  const rows = kind === daisy || kind === cosmos ? 6 : 10,
+    div = kind < 2 ? 1 : kind === leaf ? 2 : 4;
+  const width = [0.145, 0.32, 0.54, 0.46, 0.172, 0.384, 0.247][kind];
+  const points = [];
+  for (let j = 0; j <= rows; j++) {
+    const t = j / rows,
+      fullness =
+        sin(PI * t) ** (kind === hibiscus ? 0.34 : kind === leaf ? 0.88 : 0.55);
+    for (let i = 0; i <= div; i++) {
+      const s = (2 * i) / div - 1;
+      let along = t,
+        across = s * width * fullness,
+        raise = 0.075 * sin(PI * t) + 0.13 * t * t;
+      if (kind === tulip) {
+        // A tulip has two interlocking whorls around a deep cup.
+        along = 0.63 * sin(1.97 * t) + 0.06 * t;
+        across *= 1.11;
+        raise = 1.22 * t - 0.09 * s * s * t;
+        along -= 0.19 * s * s * fullness;
+      } else if (kind === hibiscus) {
+        across *= 0.46 + 0.85 * t;
+        along += 0.028 * sin(6 * s + 4 * t) * t;
+        raise =
+          0.28 * sin(t * 2.6) + 0.15 * across + 0.05 * sin(5 * s + t * 2) * t;
+      } else if (kind === frangipani) {
+        across += 0.18 * t * t;
+        raise = 0.24 * t + 0.2 * across + 0.09 * sin(PI * t);
+      } else if (kind === leaf) {
+        raise = 0.17 * sin(PI * t) + 0.1 * abs(s) * fullness;
+      } else if (kind === passion) raise = 0.14 * sin(4 * t);
+      points.push(along, across, raise, 63.5 + s * 63, t * 126 + 0.5);
+    }
+  }
+  return { points: new Float32Array(points), div, rows };
+});
+function unfurl(kind, x, y, z, fx, fy, fz, wx, wy, wz, hx, hy, hz, light) {
+  const { points, div, rows } = outlines[kind],
+    swatch = tissue[kind];
+  let a = 0;
+  for (let j = 0; j <= rows; j++) {
+    const base = (j & 1) * 25;
+    for (let i = 0; i <= div; i++, a += 5) {
+      const k = base + i * 5,
+        f = points[a],
+        w = points[a + 1],
+        h = points[a + 2];
+      strip[k] = x + fx * f + wx * w + hx * h;
+      strip[k + 1] = y + fy * f + wy * w + hy * h;
+      strip[k + 2] = z + fz * f + wz * w + hz * h;
+      strip[k + 3] = points[a + 3];
+      strip[k + 4] = points[a + 4];
+      if (i && j) {
+        const b = 25 - base + i * 5;
+        petalTriangle(b - 5, b, k - 5, swatch, light);
+        petalTriangle(k - 5, k, b, swatch, light);
+      }
+    }
+  }
+}
+function botanical(f, t, bloom, mx, my, near, waves) {
+  const { u, v, n, kind, phase, count } = f;
+  const nz = Z(...n);
+  if (nz < -0.46) return;
+  const nx = X(...n),
+    ny = Y(...n);
+  const [cx, cy, cz] = project(f.pos),
+    px = (cx - mid) / scale,
+    py = (cy - mid) / scale;
+  const dx = px - mx,
+    dy = py - my,
+    brush = near / (1 + 3.6 * (dx * dx + dy * dy));
+  let open = 0;
+  for (const w of waves) {
+    const age =
+      w.age -
+      0.114 * sqrt((px - w.x) ** 2 + (py - w.y) ** 2) -
+      0.027 * cos(phase);
+    if (age > 0 && age < 1.46) {
+      const a = age * 4.4;
+      open += a * Math.exp(1 - a) * (0.84 + 0.16 * sin(9 * age));
+    }
+  }
+  const nod = 0.041 * sin(1.78 * t + phase) + 0.033 * sin(2.36 * t + px);
+  const rise = 0.126 * open + 0.058 * brush;
+  const x = cx + scale * (nod * X(...u) + dx * brush * 0.55 + nx * rise),
+    y = cy + scale * (nod * Y(...u) + dy * brush * 0.55 + ny * rise),
+    z = cz + rise * nz;
+  const big = kind >= hibiscus;
+  const spread = bloom + (big ? 0.32 : 0.21);
+  const reach = min(
+    big ? 1.56 : 2.3,
+    spread * (big ? 0.86 : 1.05) + 0.7 * brush + 0.86 * open,
+  );
+  const r = f.r * reach,
+    radius = scale * r;
+  if (radius < 0.65) return;
+  const lum = 0.87 + 0.15 * nz - 0.16 * ny - 0.07 * nx + 0.075 * open;
+  const ux = X(...u),
+    uy = Y(...u),
+    uz = Z(...u),
+    vx = X(...v),
+    vy = Y(...v),
+    vz = Z(...v);
+  const bend = min(0.77, max(0, 0.78 - 0.6 * bloom) - 0.14 * open);
+  // Each flower rises with its own stem and two paired leaves.
+  if (big) {
+    const baseX = cx - scale * 0.16 * nx,
+      baseY = cy - scale * 0.16 * ny,
+      baseZ = cz - 0.16 * nz;
+    blade(
+      baseX,
+      baseY,
+      baseZ,
+      x - baseX,
+      y - baseY,
+      z - baseZ,
+      0.85,
+      0xff327b44,
+      0xff39895c,
+    );
+    for (let i = -1; i <= 1; i += 2) {
+      const a = phase + i * 1.34,
+        c = cos(a),
+        s = sin(a),
+        l = 0.33 + 0.065 * i;
+      unfurl(
+        leaf,
+        baseX,
+        baseY,
+        baseZ,
+        (c * ux + s * vx + nx * 0.42) * scale * l,
+        (c * uy + s * vy + ny * 0.42) * scale * l,
+        (c * uz + s * vz + nz * 0.42) * l,
+        (c * vx - s * ux) * scale * l,
+        (c * vy - s * uy) * scale * l,
+        (c * vz - s * uz) * l,
+        nx * scale * l,
+        ny * scale * l,
+        nz * l,
+        lum,
+      );
+    }
+  }
+  for (let i = 0; i < count; i++) {
+    const a = (tau * i) / count + phase + 0.09 * open + 0.055 * nod;
+    const c = cos(a),
+      s = sin(a);
+    const fu = c * ux + s * vx,
+      fv = c * uy + s * vy,
+      fw = c * uz + s * vz;
+    const wu = c * vx - s * ux,
+      wv = c * vy - s * uy,
+      ww = c * vz - s * uz;
+    const alt = i % 2;
+    const length =
+      kind === tulip
+        ? 0.78 + 0.22 * alt + 0.105 * open
+        : 1 + 0.047 * sin(a * 3.7 + phase);
+    const fold =
+      bend +
+      0.036 * sin(phase * 2 + t * 1.5 + i) +
+      (kind === tulip ? 0.032 * alt : 0);
+    const h = kind === tulip ? 0.99 - 0.18 * open - 0.105 * alt : 1;
+    const light =
+      lum *
+      (0.957 -
+        0.086 * fv +
+        0.06 * fw -
+        0.075 * alt +
+        0.035 * cos(i * 2 + phase));
+    unfurl(
+      kind,
+      x,
+      y,
+      z,
+      (fu * length + nx * fold) * radius,
+      (fv * length + ny * fold) * radius,
+      (fw * length + nz * fold) * r,
+      wu * radius,
+      wv * radius,
+      ww * r,
+      nx * radius * h,
+      ny * radius * h,
+      nz * r * h,
+      light,
+    );
+  }
+  const hz = kind === tulip ? 0.52 : kind === hibiscus ? 0.2 : 0.13;
+  const ax = x + radius * nx * hz,
+    ay = y + radius * ny * hz,
+    az = z + r * nz * hz;
+  const button = kind === passion ? 0.27 : kind === hibiscus ? 0.14 : 0.205;
+  disc(
+    ax,
+    ay,
+    az,
+    radius * button,
+    kind === passion ? 0xff58241a : kind === hibiscus ? 0xff2f053a : 0xff0959cc,
+  );
+  if (kind === passion) {
+    for (let i = 0; i < 32; i++) {
+      const c = cos((i * tau) / 32),
+        s = sin((i * tau) / 32);
+      for (let j = 0; j < 3; j++) {
+        const q = 0.23 + 0.135 * j,
+          fx = c * ux + s * vx,
+          fy = c * uy + s * vy,
+          fz = c * uz + s * vz;
+        const col = [0xfff8ebff, 0xff7d1550, 0xffffe5fe][j];
+        blade(
+          ax + radius * fx * q,
+          ay + radius * fy * q,
+          az + r * fz * q,
+          radius * 0.14 * fx,
+          radius * 0.14 * fy,
+          r * 0.14 * fz,
+          0.39,
+          col,
+          col,
+        );
+      }
+    }
+  }
+  if (kind === hibiscus) {
+    blade(
+      ax,
+      ay,
+      az,
+      nx * radius * 0.66,
+      ny * radius * 0.66,
+      nz * r * 0.66,
+      0.98,
+      0xff3337ec,
+      0xff117bff,
+    );
+  }
+  const dots = big ? 16 : 6;
+  for (let j = 0; j < dots; j++) {
+    const a = j * 2.39996,
+      dr = 0.195 * sqrt(j / dots),
+      dx = cos(a) * dr,
+      dy = sin(a) * dr;
+    const h =
+      kind === hibiscus
+        ? 0.58 + 0.27 * sin(j * 0.74)
+        : 0.07 + 0.067 * cos(j * 0.93);
+    disc(
+      ax + radius * (ux * dx + vx * dy + nx * h),
+      ay + radius * (uy * dx + vy * dy + ny * h),
+      az + r * (uz * dx + vz * dy + nz * h),
+      max(0.68, radius * (big ? 0.052 : 0.093)),
+      j % 3 === 0 ? 0xff2089ff : kind === passion ? 0xff60f1c9 : 0xff5bdbff,
+    );
+  }
+}
+function meadow(t, bloom, mx, my, proximity, impacts) {
   if (!grassReady) plant();
   // A solid moss underlayer closes gaps between the fine blade silhouettes.
   for (let i = 0; i < rings; i += 5) {
@@ -206,82 +621,31 @@ function meadow(t, bloom, pulse) {
       (0.62 + max(-0.28, 0.54 * nz - 0.61 * ny - 0.39 * nx) * 0.78) *
       stems[i + 10] *
       (1 + 0.099 * Z(x, y, z));
-    const l = (51 + q * 69) * light,
+    const l = (28 + q * 77) * light,
       green = (132 + q * 41) * light,
-      blue = (17 + 25 * (1 - q)) * light;
+      blue = (22 + 51 * (1 - q)) * light;
     const dx = stems[i + 3] + wind * (0.3 + 0.7 * q),
       dy = stems[i + 4],
       dz = stems[i + 5];
+    const u = X(x, y, z),
+      v = Y(x, y, z),
+      lx = u - mx,
+      ly = v - my;
+    const sweep = (proximity * 0.21) / (0.16 + lx * lx + ly * ly);
     blade(
-      mid + scale * X(x, y, z),
-      mid + scale * Y(x, y, z),
+      mid + scale * u,
+      mid + scale * v,
       Z(x, y, z),
-      scale * X(dx, dy, dz),
-      scale * Y(dx, dy, dz),
+      scale * (X(dx, dy, dz) + sweep * lx),
+      scale * (Y(dx, dy, dz) + sweep * ly),
       Z(dx, dy, dz),
       r,
       rgb(l * 0.49, green * 0.65, blue * 0.64),
       rgb(l, green, blue),
     );
   }
-  for (const flower of flowers) {
-    const { u, v, n, hue, count, phase } = flower;
-    const nz = Z(...n);
-    if (nz < -0.4) continue;
-    const p = plus(flower.pos, u, 0.029 * sin(t * 1.8 + phase)),
-      [x, y, z] = project(p);
-    // Open each daisy around its own stem in 3D, keeping the center attached.
-    const extent = flower.r * (bloom + 0.24 * pulse * (1 + sin(phase + t * 6)));
-    const radius = scale * extent,
-      lum = 0.87 + 0.13 * nz - 0.15 * Y(...n);
-    const wu = X(...u) * radius,
-      hu = Y(...u) * radius,
-      wv = X(...v) * radius,
-      hv = Y(...v) * radius;
-    const zu = Z(...u) * extent,
-      zv = Z(...v) * extent;
-    for (let i = 0; i < count; i++) {
-      const angle = (tau * i) / count + phase;
-      const c = cos(angle),
-        s = sin(angle),
-        dx = c * wu + s * wv,
-        dy = c * hu + s * hv,
-        dz = c * zu + s * zv;
-      const shade = lum * (0.93 - 0.14 * s + 0.075 * c);
-      const color = rgb(hue[0] * shade, hue[1] * shade, hue[2] * shade),
-        shine = rgb(
-          hue[0] * shade + 18,
-          hue[1] * shade + 17,
-          hue[2] * shade + 18,
-        );
-      const w = radius * (count > 8 ? 0.155 : 0.29);
-      for (let j = 2; j <= 8; j++) {
-        const f = j * 0.11;
-        disc(
-          x + dx * f,
-          y + dy * f,
-          z + dz * f + 0.012 * f * f,
-          w * (0.72 + 0.27 * sin(j * 0.4)),
-          j < 6 ? color : shine,
-        );
-      }
-    }
-    disc(x, y, z + 0.02, radius * 0.32, rgb(205 * lum, 106 * lum, 7));
-    disc(
-      x - 0.025 * radius,
-      y - 0.06 * radius,
-      z + 0.045,
-      radius * 0.24,
-      rgb(255, 191 * lum, 19),
-    );
-    disc(
-      x - 0.06 * radius,
-      y - 0.115 * radius,
-      z + 0.06,
-      radius * 0.11,
-      0xff8deaff,
-    );
-  }
+  for (const flower of flowers)
+    botanical(flower, t, bloom, mx, my, proximity, impacts);
 }
 
 // Fine constellations orbit the same centreline in braided streams.
@@ -304,7 +668,7 @@ const spectrum = [
   [57, 43, 202],
   [36, 10, 108],
 ];
-function galaxy(t, energy, mx, my, proximity, pulse) {
+function galaxy(t, energy, mx, my, proximity, pulse, impacts) {
   if (!stars) {
     seed = 275;
     stars = new Float32Array(36750 * 10);
@@ -348,8 +712,9 @@ function galaxy(t, energy, mx, my, proximity, pulse) {
       );
     }
   }
+  const bursts = impacts.filter((w) => w.age < 2);
   const spin = t * 0.53,
-    force = 0.77 * proximity + 1.5 * energy + 1.8 * pulse;
+    force = 0.77 * proximity + 1.5 * energy + 0.5 * pulse;
   for (let i = 0; i < stars.length; i += 10) {
     const kind = stars[i + 9],
       loose = kind === 2;
@@ -397,6 +762,60 @@ function galaxy(t, energy, mx, my, proximity, pulse) {
         pz += strength * 0.18;
       }
     }
+    let flare = 0,
+      trailX = 0,
+      trailY = 0;
+    for (let k = 0; k < bursts.length; k++) {
+      const w = bursts[k],
+        dx = px - w.x,
+        dy = py - w.y;
+      const d = sqrt(dx * dx + dy * dy + 0.06);
+      // The shock front reaches the nearest stars first. It winds into
+      // spirals on the return, revealing the gaps between the nine strands.
+      const age = w.age - d * 0.064;
+      if (age <= 0 || age >= 1.53) continue;
+      const lift = 1 - 1 / (1 + age * (8 + 64 * age));
+      const fraction = age / 1.53;
+      const settle = 1 - fraction * (0.52 + 0.48 * fraction);
+      const spread = lift * settle * settle;
+      const near = 1 / (1 + d * 0.24);
+      const reach =
+        spread * (1.1 + 1.7 * near) * (loose ? 1.63 : kind ? 0.88 : 0.76);
+      const direction =
+        phase + w.seed * 0.57 + age * (1.5 + stars[i + 7] * 1.27);
+      const dc = loose ? 1 : kind ? 0.34 : 0.17;
+      const spiral = 0.62 + 0.31 * cos(phase);
+      const sx =
+        reach *
+        ((0.47 * dx) / d + dc * cos(direction) - py * spiral + vx * 0.48);
+      const sy =
+        reach *
+        ((0.47 * dy) / d + dc * sin(direction) + px * spiral + vy * 0.48);
+      px += sx;
+      py += sy;
+      pz += reach * 0.59 * wave;
+      trailX += sx;
+      trailY += sy;
+      flare += max(0, 1 - age * 3.6) * near + spread * 0.5;
+    }
+    if (flare) {
+      // Bend the stream back before the canvas edge, with continuous velocity.
+      const bound = sqrt(px * px + py * py);
+      const impact = min(1, (abs(trailX) + abs(trailY)) * 1.72);
+      const edge = 3.9 - impact * (1.37 - wave * 0.34);
+      if (bound > edge) {
+        const s =
+          (edge +
+            (3.91 - edge) * (1 - Math.exp(-(bound - edge) / (3.91 - edge)))) /
+          bound;
+        const curl = (bound - edge) * 0.48,
+          c = cos(curl),
+          f = sin(curl),
+          tx = px;
+        px = s * (c * px - f * py);
+        py = s * (f * tx + c * py);
+      }
+    }
     if (abs(px) > 3.95 || abs(py) > 3.95) continue;
     px = mid + scale * px;
     py = mid + scale * py;
@@ -417,10 +836,27 @@ function galaxy(t, energy, mx, my, proximity, pulse) {
       : kind
         ? max(0, localZ + 0.28) * (0.42 + glint * 0.59) * 154
         : 0;
-    const q = shine + min(halo * 12, 75) + glint * (loose ? 126 : 37);
+    const q =
+      shine +
+      min(1.2, flare) * (kind ? 148 : 52) +
+      min(halo * 12, 75) +
+      glint * (loose ? 126 : 37);
     const red = gain * stars[i + 4] + q,
       green = gain * stars[i + 5] + q,
       blue = gain * stars[i + 6] + q;
+    if (flare > 0.04 && kind && i % 60 === 0) {
+      const span = (scale * 0.032) / max(1, (abs(trailX) + abs(trailY)) * 0.46);
+      for (let j = 1; j <= 9; j++) {
+        const s = 1 - j * 0.097;
+        disc(
+          px - j * span * trailX,
+          py - j * span * trailY,
+          pz - 0.01 * j,
+          max(0.4, s * size),
+          rgb(red * s + 28, green * s + 15, blue * s + 57),
+        );
+      }
+    }
     disc(px, py, pz, size, rgb(red, green, blue));
     if (kind && q > 60 && size > 1.3)
       disc(
@@ -445,7 +881,7 @@ function galaxy(t, energy, mx, my, proximity, pulse) {
 
 // A shallow refractive body with a moving caustic pattern. This lookup is
 // indexed by the projected surface normal. It contains no chrome environment.
-const density = 248,
+const density = 288,
   cols = 48,
   stride = 5;
 let liquid = null,
@@ -527,6 +963,12 @@ function bead(x, y, z, r, inside) {
 }
 function fillTriangle(i, j, k) {
   const m = liquid;
+  if (
+    (m[j] - m[i]) * (m[k + 1] - m[i + 1]) -
+      (m[k] - m[i]) * (m[j + 1] - m[i + 1]) >=
+    0
+  )
+    return;
   let a = i,
     b = j,
     c = k;
@@ -552,20 +994,20 @@ function fillTriangle(i, j, k) {
     w = m[c] - x;
   const area = d * h - w * l;
   if (abs(area) < 0.00001) return;
-  const end = Math.ceil(y + h),
+  const end = min(side, Math.ceil(y + h)),
     dz = m[c + 2] - m[a + 2],
     du = m[c + 3] - m[a + 3],
     dv = m[c + 4] - m[a + 4];
   const sz = ((m[b + 2] - m[a + 2]) * h - dz * l) / area,
     su = ((m[b + 3] - m[a + 3]) * h - du * l) / area,
     sv = ((m[b + 4] - m[a + 4]) * h - dv * l) / area;
-  for (let row = Math.ceil(y); row < end; row++) {
+  for (let row = max(0, Math.ceil(y)); row < end; row++) {
     const dy = row - y,
       ratio = dy / h;
     const x0 = x + ratio * w,
       x1 = dy < l ? x + (d * dy) / l : x + d + ((w - d) * (dy - l)) / (h - l);
-    const start = Math.ceil(min(x0, x1)),
-      stop = Math.ceil(max(x0, x1)),
+    const start = max(0, Math.ceil(min(x0, x1))),
+      stop = min(side, Math.ceil(max(x0, x1))),
       off = start - x0;
     let z = m[a + 2] + dz * ratio + off * sz,
       u = m[a + 3] + du * ratio + off * su,
@@ -600,11 +1042,72 @@ function fillTriangle(i, j, k) {
     }
   }
 }
-function water(t, energy, mx, my, proximity, pulse) {
+// A short pressure well breaks the surface, then narrows as the displaced
+// water returns. The travelling wave continues after the cavity seals.
+function poolWaves(impacts) {
+  return impacts
+    .filter((w) => w.age < 1.8)
+    .map(({ x, y, age, seed }) => {
+      const rise = min(1, age * 11);
+      const decay = max(0, 1 - age / 1.8);
+      return {
+        x,
+        y,
+        age,
+        seed,
+        pressure: rise * max(0, 1 - age / 0.69) ** 1.4,
+        front: age * 4.75,
+        amplitude: rise * decay * decay,
+      };
+    });
+}
+function breakSurface({ x, y, age, pressure, seed }) {
+  const r = scale * pressure * 0.81;
+  if (r < 1.5) return;
+  const px = mid + scale * x,
+    py = mid + scale * y;
+  const bound = r * 1.18;
+  for (let j = max(0, Math.ceil(py - bound)); j < min(side, py + bound); j++) {
+    for (
+      let i = max(0, Math.ceil(px - bound)), k = i + j * side;
+      i < min(side, px + bound);
+      i++, k++
+    ) {
+      if (!pixels[k]) continue;
+      const dx = (i - px) / r,
+        dy = (j - py) / r,
+        d2 = dx * dx + dy * dy;
+      if (d2 > 1.4) continue;
+      const a = Math.atan2(dy, dx);
+      const edge =
+        sqrt(d2) -
+        0.87 -
+        0.059 * sin(5 * a + seed + age * 9) -
+        0.063 * sin(3 * a - age * 6);
+      if (edge < 0) {
+        pixels[k] = 0;
+        depth[k] = -8;
+      } else if (edge < 0.17) {
+        const f = max(0, 1 - edge / 0.17),
+          glint = f * (0.5 + 0.5 * sin(a * 2 - 1.3));
+        const l = 240 * glint * glint + 82 * max(0, 1 - abs(edge - 0.041) * 42);
+        const col = pixels[k];
+        pixels[k] = rgb(
+          (col & 255) * (1 - f) + l,
+          ((col >> 8) & 255) * (1 - f) + 121 * f + l,
+          ((col >> 16) & 255) * (1 - f) + 187 * f + l,
+        );
+      }
+    }
+  }
+}
+function water(t, energy, mx, my, proximity, pulse, impacts) {
   shiftX = t * 22;
   shiftY = t * 17;
   frequency = (1.32 / scale) * 115;
-  const force = 0.36 * proximity + 0.84 * energy + pulse * 1.3;
+  const waves = poolWaves(impacts);
+  const force = 0.29 * proximity + 0.72 * energy;
+  const pressing = energy * 0.52 + proximity * 0.16;
   if (!liquid) {
     seed = 312;
     sunlight();
@@ -652,6 +1155,33 @@ function water(t, energy, mx, my, proximity, pulse) {
         Y(f.p[0] + 0.6 * nx, f.p[1] + 0.6 * ny, f.p[2] + 0.6 * nz) - my;
       const dist = dx * dx + dy * dy;
       const wake = (force * sin(10 * sqrt(dist) - t * 8.5)) / (1 + dist * 0.65);
+      let chop = 0,
+        pushX = 0,
+        pushY = 0,
+        tiltX = 0,
+        tiltY = 0;
+      const surge = pressing / (0.36 + dist * dist);
+      pushX = dx * surge;
+      pushY = dy * surge;
+      for (let k = 0; k < waves.length; k++) {
+        const w = waves[k],
+          px = dx + mx - w.x,
+          py = dy + my - w.y;
+        const d2 = px * px + py * py,
+          d = sqrt(d2 + 0.0001);
+        const phase = d - w.front;
+        const env = w.amplitude / (1 + 2.75 * phase * phase);
+        const crest = sin(phase * 7) * env;
+        // Surface tension draws a scalloped lip around the splash.
+        const thrust = w.pressure / (0.11 + d2 * 1.56 + d2 * d2 * 0.64);
+        const push = thrust + 0.12 * crest;
+        pushX += px * push;
+        pushY += py * push;
+        chop += 0.21 * crest + 0.07 * thrust;
+        const slope = (0.68 * cos(phase * 7) * env - 0.215 * thrust) / d;
+        tiltX += slope * px;
+        tiltY += slope * py;
+      }
       const jets = max(
         0,
         sin(q * 1.5 + 1.5 * a + 2 * eddy) + 0.36 * sin(9 * a - 4 * flow) - 0.66,
@@ -661,7 +1191,8 @@ function water(t, energy, mx, my, proximity, pulse) {
         (0.054 + 0.02 * energy) * ripple +
         0.024 * sin(4 * b + 2 * a - t) +
         (0.16 + 0.13 * energy) * jets ** 2 +
-        0.11 * wake;
+        0.11 * wake +
+        chop;
       const tangent =
         0.126 * cos(q) -
         0.082 * sin(w) +
@@ -674,16 +1205,19 @@ function water(t, energy, mx, my, proximity, pulse) {
       let x = f.p[0] + radius * (f.u[0] * c + f.v[0] * s);
       let y = f.p[1] + radius * (f.u[1] * c + f.v[1] * s);
       let z = f.p[2] + radius * (f.u[2] * c + f.v[2] * s);
-      m[p] = mid + scale * X(x, y, z);
-      m[p + 1] = mid + scale * Y(x, y, z);
+      const weight = 1 / sqrt(1 + 0.65 * (pushX * pushX + pushY * pushY));
+      m[p] = mid + scale * (X(x, y, z) + weight * pushX);
+      m[p + 1] = mid + scale * (Y(x, y, z) + weight * pushY);
       m[p + 2] = Z(x, y, z);
       x = tangent * f.tangent[0] + f.u[0] * u + f.v[0] * v;
       y = tangent * f.tangent[1] + f.u[1] * u + f.v[1] * v;
       z = tangent * f.tangent[2] + f.u[2] * u + f.v[2] * v;
-      const inv =
-        (N * 0.5 - 1) / sqrt(1 + crosswave * crosswave + tangent * tangent);
-      m[p + 3] = N * 0.5 + inv * X(x, y, z);
-      m[p + 4] = N * 0.5 + inv * Y(x, y, z);
+      const rx = X(x, y, z) - tiltX,
+        ry = Y(x, y, z) - tiltY,
+        rz = Z(x, y, z);
+      const inv = (N * 0.5 - 1) / sqrt(0.000001 + rx * rx + ry * ry + rz * rz);
+      m[p + 3] = N * 0.5 + inv * rx;
+      m[p + 4] = N * 0.5 + inv * ry;
     }
   }
   for (let i = 0; i < density; i++)
@@ -694,6 +1228,7 @@ function water(t, energy, mx, my, proximity, pulse) {
       fillTriangle(a, b, a + k);
       fillTriangle(b, b + k, a + k);
     }
+  for (const w of waves) breakSurface(w);
   for (const { f, n, radius, offset, phase, inside } of drops) {
     const along = sin(t * 1.92 + phase);
     const d = inside
@@ -702,6 +1237,7 @@ function water(t, energy, mx, my, proximity, pulse) {
     const [x, y, z] = project(
       plus(plus(f.p, n, d), f.tangent, inside ? 0.22 * along : 0.11 * along),
     );
+    if (inside && !pixels[Math.round(x) + side * Math.round(y)]) continue;
     bead(x, y, z, scale * radius * (inside ? 1 : 1 + 0.17 * along), inside);
   }
 }
@@ -718,11 +1254,12 @@ export function render({
   my = 0,
   proximity = 0,
   pulse = 0,
+  impacts = [],
   buffer,
 }) {
   if (side !== width) {
     side = width;
-    scale = side / 8.04;
+
     mid = side * 0.5;
     depth = new Float32Array(side * side);
   }
@@ -733,9 +1270,21 @@ export function render({
       : new Uint32Array(side * side);
   pixels.fill(0);
   rotate(x, y, z);
-  if (id === 1) meadow(time, bloom, pulse);
-  else if (id === 2) water(time, energy, mx, my, proximity, pulse);
-  else galaxy(time, energy, mx, my, proximity, pulse);
+  // Give the tallest tulips room to open even in an edge-on pose.
+  const field = id === 1 ? 8.85 : 8.04;
+  scale = side / field;
+  if (id === 1) {
+    const ratio = field / 8.04;
+    meadow(
+      time,
+      bloom,
+      mx * ratio,
+      my * ratio,
+      proximity,
+      impacts.map((w) => ({ ...w, x: w.x * ratio, y: w.y * ratio })),
+    );
+  } else if (id === 2) water(time, energy, mx, my, proximity, pulse, impacts);
+  else galaxy(time, energy, mx, my, proximity, pulse, impacts);
   return pixels.buffer;
 }
 if (typeof self !== "undefined" && typeof document === "undefined") {
