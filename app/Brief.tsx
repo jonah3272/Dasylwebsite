@@ -1,6 +1,6 @@
 "use client";
 import {
-  createContext,
+  lazy, Suspense,
   useContext,
   useEffect,
   useState,
@@ -9,15 +9,11 @@ import {
 } from "react";
 import { Bookmark, ArrowDownRight, X } from "lucide-react";
 import { categories, projects, thumbnail, type Project } from "./projects";
+import { pickProjects, parseBoard } from "./BoardArt";
+import { Brief, type Selection } from "./BriefContext";
 
-type Selection = { services: number[]; saved: string[] };
-type BriefState = Selection & {
-  change: (services: number[]) => void;
-  save: (slug: string) => void;
-  start: (project: Project) => void;
-  clear: () => void;
-};
-const Brief = createContext<BriefState | null>(null);
+const Editor = lazy(() => import("./Moodboard").then(m => ({default:m.Moodboard})));
+
 const empty: Selection = { services: [], saved: [] };
 const saveKey = "ds-saved",
   serviceKey = "ds-services";
@@ -26,9 +22,7 @@ function read(): Selection {
     const refs = JSON.parse(sessionStorage.getItem(saveKey) || "[]");
     const services = JSON.parse(sessionStorage.getItem(serviceKey) || "[]");
     return {
-      saved: projects
-        .map((p) => p.slug)
-        .filter((slug) => Array.isArray(refs) && refs.includes(slug)),
+      saved: pickProjects(Array.isArray(refs) ? refs : []).map(p=>p.slug),
       services: categories
         .map((_, i) => i)
         .filter((id) => Array.isArray(services) && services.includes(id)),
@@ -40,6 +34,46 @@ function read(): Selection {
 export function BriefProvider({ children }: { children: ReactNode }) {
   const [selection, setSelection] = useState(empty);
   const latest = useRef(empty);
+  const [board, open] = useState<string[] | null>(null);
+  const [notice, show] = useState("");
+  const timer = useRef(0);
+  const es = typeof document !== "undefined" && document.documentElement.lang === "es";
+  function openBoard() {
+    show("");
+    open(latest.current.saved);
+  }
+  function closeBoard() {
+    open(null);
+    if (location.hash.startsWith("#board=")) {
+      history.replaceState(history.state, "", location.pathname + location.search);
+    }
+  }
+  function applySelection(ids:string[]) {
+    commit(latest.current.services,ids);
+    closeBoard();
+    requestAnimationFrame(()=>{
+      const target=document.getElementById("contact");
+      if(!target) {
+        location.assign((es?"/es":"/")+"#contact");
+        return;
+      }
+      history.replaceState(history.state, "", "#contact");
+      target.focus({preventScroll:true});
+      target.scrollIntoView({block:"start"});
+    });
+  }
+  useEffect(()=>{
+    function readLink(){
+      const ids=parseBoard(location.hash);
+      if(ids.length) open(ids);
+    }
+    readLink();
+    window.addEventListener("hashchange",readLink);
+    return ()=>{
+      clearTimeout(timer.current);
+      window.removeEventListener("hashchange",readLink);
+    };
+  },[]);
   function update(next: Selection) {
     latest.current = next;
     setSelection(next);
@@ -68,6 +102,10 @@ export function BriefProvider({ children }: { children: ReactNode }) {
   }
   function save(slug: string) {
     const { services, saved } = latest.current;
+    clearTimeout(timer.current);
+    const adding=!saved.includes(slug);
+    show(adding?slug:"");
+    if (adding) timer.current=window.setTimeout(()=>show(""),4600);
     commit(
       services,
       saved.includes(slug)
@@ -81,9 +119,24 @@ export function BriefProvider({ children }: { children: ReactNode }) {
   }
   return (
     <Brief.Provider
-      value={{ ...selection, change, save, start, clear: () => commit([], []) }}
+      value={{ ...selection, change, save, start, openBoard, clear: () => { show("");commit([], []); } }}
     >
       {children}
+      {notice && selection.saved.length>0 && (
+        <div key={notice} className="board-notice">
+          <button type="button" onClick={openBoard}>
+            <span aria-hidden="true">{selection.saved.slice(-3).map(slug=>{
+              const p=projects.find(p=>p.slug===slug)!;
+              return <img key={slug} {...thumbnail(p.cover||p.slug)} alt=""/>;
+            })}</span>
+            <span role="status">{es?"Ver moodboard":"View moodboard"} ({selection.saved.length})</span>
+          </button>
+          <button type="button" aria-label={es?"Cerrar":"Dismiss"} onClick={()=>show("")}><X size={17}/></button>
+        </div>
+      )}
+      {board && <Suspense fallback={null}>
+        <Editor es={es} initial={board} onClose={closeBoard} apply={applySelection}/>
+      </Suspense>}
     </Brief.Provider>
   );
 }
@@ -133,7 +186,7 @@ export function SaveProject({
   );
 }
 export function ReferenceList({ es }: { es: boolean }) {
-  const { saved, save } = useBrief();
+  const { saved, save, openBoard } = useBrief();
   if (!saved.length) return null;
   return (
     <div className="reference-set">
@@ -159,6 +212,9 @@ export function ReferenceList({ es }: { es: boolean }) {
           );
         })}
       </div>
+      <button className="open-refs" type="button" onClick={openBoard}>
+        {es?"Editar moodboard":"Edit moodboard"}
+      </button>
     </div>
   );
 }

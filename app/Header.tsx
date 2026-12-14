@@ -46,7 +46,7 @@ export function Header({
     if (!inner) {
       const finish =
         document.querySelector<HTMLElement>(".opening")?.dataset.finish;
-      const selected = ["chrome", "meadow", "water", "particles", "dds"][
+      const selected = ["chrome", "meadow", "water", "particles", "dds", "paper"][
         Number(finish)
       ];
       if (selected && location.search.includes("finish="))

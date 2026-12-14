@@ -104,8 +104,6 @@
 .spread {
   position: absolute;
   inset: 0;
-  display: grid;
-  grid-template-columns: 64% 36%;
   pointer-events: none;
   visibility: hidden;
 }
@@ -116,142 +114,6 @@
 .spread.previous {
   visibility: visible;
   z-index: 1;
-}
-.negative,
-.film,
-.study {
-  position: relative;
-  overflow: hidden;
-  min-width: 0;
-  min-height: 0;
-}
-.film,
-.study {
-  position: absolute;
-  inset: 0;
-  background: #ebece7;
-}
-.film img {
-  height: 100%;
-  width: 100%;
-  position: absolute;
-  inset: 0;
-  object-fit: cover;
-}
-.primary {
-  --from: 100%;
-  --across: -100%;
-}
-.secondary {
-  --from: -100%;
-  --across: 100%;
-}
-.reverse .primary {
-  --from: -100%;
-  --across: 100%;
-}
-.reverse .secondary {
-  --from: 100%;
-  --across: -100%;
-}
-.spread.current .negative {
-  animation: mask-arrive 0.92s cubic-bezier(0.66, 0.04, 0.16, 1) backwards;
-}
-.spread.current .film {
-  animation: film-arrive 0.92s cubic-bezier(0.66, 0.04, 0.16, 1) backwards;
-}
-.spread.previous .film {
-  animation: film-exit 0.92s cubic-bezier(0.66, 0.04, 0.16, 1) forwards;
-}
-@keyframes mask-arrive {
-  from {
-    transform: translate3d(0, var(--from), 0);
-  }
-}
-@keyframes film-arrive {
-  from {
-    transform: translate3d(0, calc(-0.82 * var(--from)), 0) scale(1.06);
-  }
-}
-@keyframes film-exit {
-  to {
-    transform: translate3d(0, calc(-0.33 * var(--from)), 0) scale(1.05);
-  }
-}
-.spread.current .primary img {
-  animation: hold 6.5s ease-out both;
-}
-@keyframes hold {
-  from {
-    transform: scale(1.045);
-  }
-  to {
-    transform: none;
-  }
-}
-.study {
-  background: var(--tint);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.spread-frutiva {
-  --tint: #eed3de;
-}
-.spread-epicurean {
-  --tint: #e4c4b9;
-}
-.spread-amazu {
-  --tint: #efdccb;
-}
-.spread-tomate {
-  --tint: #082e25;
-}
-.spread-colossus {
-  --tint: #d8e7eb;
-}
-.study img {
-  position: relative;
-  width: min(74%, var(--max-w, 430px));
-  height: auto;
-  max-height: 78%;
-  object-fit: contain;
-  box-shadow: 0 1.55vw 3vw -1vw #0004;
-}
-.spread .study img {
-  height: auto;
-  width: auto;
-  max-width: min(78%, var(--max-w, 485px));
-  max-height: 79%;
-}
-.spread.current .study img {
-  animation: detail-sway 3.1s ease-in-out infinite alternate;
-}
-@keyframes detail-sway {
-  from {
-    transform: perspective(1200px) rotateY(8deg) rotate(-6deg) translateY(3%);
-  }
-  to {
-    transform: perspective(1200px) rotateY(-8deg) rotate(4deg) translateY(-3%);
-  }
-}
-.study + .study {
-  transform: translate3d(100%, 0, 0);
-}
-.current .study + .study {
-  animation: detail-in 0.72s cubic-bezier(0.62, 0.02, 0.18, 1) forwards;
-  animation-delay: 1.8s;
-}
-.current .study:nth-child(3) {
-  animation-delay: 3.57s;
-}
-.previous .study:last-child {
-  transform: none;
-}
-@keyframes detail-in {
-  to {
-    transform: translate3d(0, 0, 0);
-  }
 }
 @keyframes timing {
   from {
@@ -396,9 +258,6 @@
   .transport a {
     font-size: 0.9rem;
   }
-  .spread {
-    grid-template-columns: 62% 38%;
-  }
 }
 @media (max-width: 620px) {
   .work {
@@ -406,40 +265,6 @@
   }
   .reel-scroll {
     height: auto;
-  }
-  .projection {
-    border-radius: 6px;
-  }
-  .spread {
-    grid-template-columns: 1fr;
-    grid-template-rows: 46% 54%;
-  }
-  .projection {
-    aspect-ratio: 0.82;
-  }
-  .spread.current .negative {
-    animation-name: phone-enter;
-  }
-  .spread.current .film {
-    animation-name: phone-film;
-  }
-  .spread.previous .film {
-    animation-name: phone-exit;
-  }
-  @keyframes phone-enter {
-    from {
-      transform: translateX(var(--across));
-    }
-  }
-  @keyframes phone-film {
-    from {
-      transform: translateX(calc(-0.82 * var(--across))) scale(1.04);
-    }
-  }
-  @keyframes phone-exit {
-    to {
-      transform: translateX(calc(-0.33 * var(--across))) scale(1.04);
-    }
   }
   .film-controls {
     flex-wrap: wrap;
@@ -545,9 +370,6 @@ img {
   -webkit-user-drag: none;
 }
 
-.spread-tomate .study:last-child img {
-  border-radius: 12% / 6%;
-}
 .ink-reveal {
   position: absolute;
   inset: 0;
@@ -609,53 +431,9 @@ img {
   }
 }
 
-/* Scroll moves the two panes independently of the timed editorial cuts. */
-.stage .projection {
-  transform: scale(calc(1 - var(--arrival, 0) * 0.052));
-  transform-origin: 50% 0%;
-}
-.spread .primary {
-  translate: 0 calc(4% * var(--arrival, 0));
-}
-.spread .secondary {
-  translate: 0 calc(13% * var(--arrival, 0));
-}
-.projection {
-  background: var(--paper);
-}
-/* Show the first project even while the page is still hydrating. */
-.projection:not(:has(.previous)) .spread.current .negative,
-.projection:not(:has(.previous)) .spread.current .film {
-  animation: none;
-}
-.reel-scroll:not(.rolling) .spread * {
-  animation-play-state: paused;
-}
-@media (max-width: 620px) {
-  .spread .primary,
-  .spread .secondary {
-    translate: none;
-  }
-  .stage .projection {
-    transform: scale(calc(1 - var(--arrival, 0) * 0.065));
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .spread.current .negative,
-  .spread.previous .film,
-  .spread.current .primary img,
-  .spread.current .study img,
-  .spread.current .film {
-    animation: none;
-  }
   .spread.current {
     animation: dissolve 0.65s ease;
-  }
-  .current .study + .study {
-    transform: none;
-    animation-name: dissolve;
-    animation-fill-mode: both;
   }
   .work-grid .cover .art {
     animation: none;
@@ -698,9 +476,6 @@ img {
   visibility: visible;
   z-index: 2;
   transform: translate3d(calc(var(--pull) + var(--edge-in)), 0, 0);
-}
-.projection .spread[data-incoming] .film {
-  animation: none;
 }
 .projection[data-peeking] .spread.previous:not([data-incoming]) {
   visibility: hidden;

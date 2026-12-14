@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import {
-  ArrowDownRight,
   ArrowUpRight,
   ChevronLeft,
   ChevronRight,
@@ -16,11 +15,13 @@ import {
   projects,
   categories,
   imagePath,
+  thumbnail,
   photoProps,
   dimensions,
   plates,
   type Project,
 } from "./projects";
+import { samples } from "./BoardArt";
 import { Poster } from "./Poster";
 import { Cinema } from "./Cinema";
 import { Profile } from "./Studio";
@@ -42,7 +43,7 @@ function Hero({ es }: Local) {
 function Work({ es }: Local) {
   const [list, setList] = useState(false);
   const [filter, setFilter] = useState(-1);
-  const { saved } = useBrief();
+  const { saved, openBoard } = useBrief();
   const [restored, ready] = useState(false);
   const returned = useRef(false);
   useEffect(() => {
@@ -154,12 +155,17 @@ function Work({ es }: Local) {
             </button>
           )}
         </div>
-        {saved.length > 0 && (
-          <a className="use-refs" href="#contact">
-            {es ? "Ver mi brief" : "View my brief"}{" "}
-            <ArrowDownRight aria-hidden="true" size={18} />
-          </a>
-        )}
+        <button className="board-open" type="button" onClick={openBoard}>
+          <span className="mini-prints" aria-hidden="true">
+            {(saved.length ? saved : samples).slice(-3).map(slug=>{
+              const p=projects.find(p=>p.slug===slug)!;
+              return <img key={slug} {...thumbnail(p.cover||p.slug)} alt=""/>;
+            })}
+          </span>
+          {saved.length
+            ? (es?"Mi moodboard":"My moodboard")+" ("+saved.length+")"
+            : es?"Crear moodboard":"Build a moodboard"}
+        </button>
       </div>
       <div
         className={list ? "work-index" : "work-grid"}

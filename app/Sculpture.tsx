@@ -8,6 +8,7 @@ import { Spin, pose as spinPose } from "./Spin";
 import { surfaces } from "./Surfaces";
 import { sprayLayer } from "./Spray";
 import { Monogram, letterpress } from "./Monogram";
+import { paperRenderer } from "./Paper";
 import { bindBloom } from "./BloomInput";
 const cues = [
   [
@@ -24,12 +25,15 @@ const cues = [
     "Tap to recolor · Drag to unfold",
     "Toca para cambiar el color · Arrastra para abrir",
   ],
+  ["Tap to change inks · Drag to turn", "Toca para cambiar de tinta · Arrastra para girar"],
 ];
 export function Sculpture({
   active,
   es,
   material,
+  onInk,
 }: {
+  onInk: (id: number) => void;
   es: boolean;
   active: number;
   material: MutableRefObject<number>;
@@ -53,6 +57,7 @@ export function Sculpture({
     const el = host.current!;
     const spin = new Spin();
     const layer = surfaces(el);
+    let paper: ReturnType<typeof paperRenderer> | undefined;
     const letters = letterpress(el);
     const spray = sprayLayer(el.querySelector<HTMLCanvasElement>(".spray")!);
     let finish = material.current;
@@ -92,6 +97,7 @@ export function Sculpture({
       painted = false;
       el.classList.remove("live");
     }
+    let covered = false;
     let visible = false,
       attempted = false,
       painted = false,
@@ -135,7 +141,7 @@ export function Sculpture({
     function frameAt(now: number) {
       // Keep the current frame token during setup. A synchronous renderer
       // fallback may call resume(), which must not schedule a second loop.
-      if (!visible || document.hidden) {
+      if (!visible || document.hidden || covered) {
         frame = 0;
         return;
       }
@@ -187,7 +193,11 @@ export function Sculpture({
           ((spin.held ? 1 : 0) - energy) *
           (1 - Math.exp(-dt * (spin.held ? 8 : 2.5)));
         materialTime += step * (calm ? 0.4 : 1);
-        if (selected === 4) {
+        if (selected === 5) {
+          layer.chrome();
+          paper ??= paperRenderer(el.querySelector<HTMLCanvasElement>(".paper-form")!, onInk);
+          paper.draw(spin, cssWidth, ratio, materialTime, pitch, swivel, bank, energy, calm);
+        } else if (selected === 4) {
           layer.chrome();
           letters(spin, materialTime, dt, calm);
         } else if (selected) {
@@ -269,7 +279,7 @@ export function Sculpture({
       frame = requestAnimationFrame(frameAt);
     }
     function resume() {
-      if (!visible || document.hidden || frame) return;
+      if (!visible || document.hidden || covered || frame) return;
       last = 0;
       frame = requestAnimationFrame(frameAt);
     }
@@ -296,7 +306,7 @@ export function Sculpture({
       else el.dataset.renderer = "webgl";
     }
     function visibility() {
-      if (document.hidden || !visible) {
+      if (document.hidden || !visible || covered) {
         cancelAnimationFrame(frame);
         frame = 0;
         last = 0;
@@ -305,6 +315,12 @@ export function Sculpture({
       el.dataset.started = "true";
       resume();
     }
+    const coverChanged = () => {
+      covered = !!document.querySelector("dialog[open]");
+      visibility();
+    };
+    document.addEventListener("studio-overlay", coverChanged);
+    coverChanged();
     wake.current = (inFrame) => {
       visible = inFrame;
       el.classList.toggle("in-view", visible);
@@ -318,8 +334,10 @@ export function Sculpture({
     document.addEventListener("visibilitychange", visibility);
     motionPreference().addEventListener("change", preference);
     return () => {
+      document.removeEventListener("studio-overlay", coverChanged);
       detach?.();
       layer.dispose();
+      paper?.dispose();
       wake.current = null;
       cancelAnimationFrame(frame);
       gl?.dispose();
@@ -331,7 +349,7 @@ export function Sculpture({
       document.removeEventListener("visibilitychange", visibility);
       motionPreference().removeEventListener("change", preference);
     };
-  }, [material]);
+  }, [material, onInk]);
   return (
     <>
       <div className="object" ref={host} aria-hidden="true">
@@ -341,7 +359,7 @@ export function Sculpture({
               src="/bloom-hd.webp"
               alt=""
               loading="eager"
-              fetchPriority="high"
+              fetchPriority={active === 0 ? "high" : "low"}
               className="base"
             />
           </div>
@@ -350,6 +368,7 @@ export function Sculpture({
         <canvas className="software" width="1" height="1" />
         <canvas className="organic" width="1" height="1" />
         <img alt="" className="swatch-fallback" />
+        <canvas className="paper-form" width="1" height="1" />
         <Monogram />
         <canvas className="spray" width="1" height="1" />
       </div>
@@ -362,7 +381,7 @@ export function Sculpture({
             ? es
               ? "Toca para hacer florecer el jardín. Arrastra a la derecha para agrandar las flores y a la izquierda para reducirlas. También puedes usar las flechas."
               : "Tap to bloom. Drag right to grow the flowers, left to shrink them. You can also use the arrow keys."
-            : active === 4
+            : (active === 4 || active === 5)
               ? cues[4][es ? 1 : 0]
               : active
                 ? cues[active][es ? 1 : 0] +

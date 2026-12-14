@@ -5,7 +5,7 @@ import { categories, thumbnail } from "./projects";
 import { Mark } from "./Monogram";
 import { Sculpture } from "./Sculpture";
 import { limit, useScrollScene } from "./Motion";
-import { ArrowDown } from "lucide-react";
+import { inks } from "./PaperMesh";
 
 const materials = [
   ["Chrome", "Cromo"],
@@ -13,11 +13,14 @@ const materials = [
   ["Water", "Agua"],
   ["Particles", "Partículas"],
   ["DDS", "DDS"],
+  ["Paper", "Papel"],
 ];
 export function Poster({ es }: { es: boolean }) {
+  const [ink, setInk] = useState(0);
+  const palette = inks[ink];
   const hero = useRef<HTMLDivElement>(null);
-  const material = useRef(0);
-  const [active, show] = useState(0);
+  const material = useRef(5);
+  const [active, show] = useState(5);
   useEffect(() => {
     function restore(event?: PageTransitionEvent) {
       const requested = new URLSearchParams(location.search).get("finish");
@@ -32,7 +35,7 @@ export function Poster({ es }: { es: boolean }) {
         }
       }
       try {
-        const id = Number(sessionStorage.getItem("ds-finish"));
+        const id = Number(sessionStorage.getItem("ds-finish") ?? 5);
         if (materials[id]) {
           material.current = id;
           show(id);
@@ -75,7 +78,7 @@ export function Poster({ es }: { es: boolean }) {
             <span>Dasyl</span>
           </span>{" "}
           <span>
-            <span>Design Studio</span>
+            <span>Design <em className="emphasis">Studio</em></span>
           </span>
         </h1>
         <p>
@@ -85,21 +88,35 @@ export function Poster({ es }: { es: boolean }) {
         </p>
       </div>
       <div className="chrome">
-        <Sculpture es={es} active={active} material={material} />
+        <Sculpture es={es} active={active} material={material} onInk={setInk} />
+        {active === 5 && palette.slug && (
+          <a
+            className="ink-credit"
+            key={palette.slug}
+            href={(es ? "/es" : "") + "/work/" + palette.slug}
+            data-project={palette.slug}
+            aria-label={(es ? "Ver proyecto " : "View project ") + palette.name}
+          >
+            <span aria-hidden="true">
+              {palette.palette.map(c => <i key={c} style={{background:c}} />)}
+            </span>
+            {palette.name}
+          </a>
+        )}
       </div>
       <div
         className="samples"
         role="group"
         aria-label={es ? "Explora el logo" : "Explore the logo"}
       >
-        {materials.map((item, i) => (
+        {[5, 0, 1, 2, 3, 4].map((i) => (
           <button
             type="button"
-            key={item[0]}
+            key={materials[i][0]}
             onClick={() => choose(i)}
             aria-pressed={active === i}
           >
-            {i === 4 ? (
+            {i === 5 ? <i className="ink-swatch" /> : i === 4 ? (
               <i className="dds-swatch">
                 <Mark />
               </i>
@@ -110,14 +127,14 @@ export function Poster({ es }: { es: boolean }) {
                 }}
               />
             )}
-            <span>{item[es ? 1 : 0]}</span>
+            <span>{materials[i][es ? 1 : 0]}</span>
           </button>
         ))}
       </div>
       <div className="base-line">
         <a href="#work">
           {es ? "Proyectos seleccionados" : "Selected work"}
-          <ArrowDown size={20} strokeWidth={1.7} />
+          <i aria-hidden="true" className="work-pulse" />
         </a>
         <div className="quick-services">
           {services.map((s, i) => (

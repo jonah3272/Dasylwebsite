@@ -1,38 +1,73 @@
 "use client";
-import { useState, useEffect, useRef, type PointerEvent } from "react";
+import { useState, useEffect, useRef, type PointerEvent, type CSSProperties } from "react";
 import { ChevronLeft, ChevronRight, ArrowUpRight } from "lucide-react";
 import {
   projects,
   categories,
   thumbnail,
   photoProps,
+  plates,
   type Project,
 } from "./projects";
 import { SaveProject } from "./Brief";
-import { limit, ease, useScrollScene } from "./Motion";
-// Full-size artwork paired with individual print and digital applications.
+import { limit, ease, useScrollScene, quietMode } from "./Motion";
+// Each story shows the finished work at three scales. The central image is
+// framed independently so the product stays in view on narrow screens.
 const programme = [
-  ["frutiva", "frutiva", "frutiva-bowl", "frutiva-hand", "frutiva-drink"],
-  [
-    "epicurean",
-    "epicurean",
-    "epicurean-tote",
-    "epicurean-dark",
-    "epicurean-salt",
-  ],
-  ["amazu", "amazu-plum", "amazu-cup", "amazu-berry", "amazu-box"],
-  ["tomate", "tomate", "tomate-coffee", "tomate-bread", "tomate-story"],
-  [
-    "colossus",
-    "colossus-pool",
-    "colossus-drink",
-    "colossus-sport",
-    "colossus-line",
-  ],
-].map(([slug, primary, ...details]) => ({
-  project: projects.find((p) => p.slug === slug)!,
-  primary,
-  details,
+  {
+    slug: "frutiva",
+    title: ["Frutiva", "Açaí"],
+    details: ["frutiva-bag", "frutiva-hand", "frutiva-bowl"],
+    colors: ["#260040", "#74049a", "#ff4994", "#fff2e9"],
+    line: [
+      "Three berries replace the dot on the i. You’ll find them on everything from the shop sign to the cup.",
+      "Tres bayas en lugar del punto de la i. Las encuentras en el letrero de la tienda y en el vaso que te llevas.",
+    ],
+  },
+  {
+    slug: "epicurean",
+    title: ["Epicurean", "Andes"],
+    details: ["epicurean-tote", "epicurean", "epicurean-dark"],
+    colors: ["#f9d8d1", "#e99280", "#fdecdb", "#391910"],
+    line: [
+      "The pink comes from the salt itself. The illustration wraps around the grinder like a mountain range.",
+      "El rosado viene de la propia sal. La ilustración de la cordillera rodea el molinillo.",
+    ],
+  },
+  {
+    slug: "amazu",
+    title: ["Amazu"],
+    details: ["amazu-paper", "amazu-cup", "amazu-berry"],
+    colors: ["#210f17", "#542139", "#bf8458", "#ffe8ca"],
+    line: [
+      "The skin of açaí became the color of the ink. Its leaves became a pattern you can feel on the paper.",
+      "La cáscara del açaí le dio su color a la tinta. Las hojas se volvieron un relieve que se siente al tocar el papel.",
+    ],
+  },
+  {
+    slug: "tomate",
+    title: ["Tomate", "Nota"],
+    details: ["tomate-coffee", "tomate-story", "tomate-bread"],
+    colors: ["#002c20", "#006954", "#91cc7f", "#fffacc"],
+    line: [
+      "Bread breaks through a headline. A glass of juice answers a question. Each post starts with the food.",
+      "Un pan se cruza con el titular. Un vaso de jugo responde a una pregunta. Cada publicación empieza por el alimento.",
+    ],
+  },
+  {
+    slug: "colossus",
+    title: ["Colossus"],
+    details: ["colossus-sport", "colossus-drink", "colossus-pool"],
+    colors: ["#062139", "#056187", "#ffd298", "#ffe4bf"],
+    line: [
+      "Six flavors, one illustration. Each can’s band of color carries into the fruit, clothing and props in the campaign.",
+      "Seis sabores, una ilustración. La franja de color de cada lata se repite en las frutas, la ropa y la utilería de la campaña.",
+    ],
+  },
+].map(entry => ({
+  ...entry,
+  project: projects.find(p => p.slug === entry.slug)!,
+  primary: entry.details[1],
 }));
 const count = programme.length;
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -46,6 +81,7 @@ export function Reel({ es }: { es: boolean }) {
   });
   const [active, setActive] = useState(false);
   const [holding, hold] = useState(false);
+  const [focused, setFocused] = useState(false);
   const touch = useRef<{
     id: number;
     x: number;
@@ -72,7 +108,15 @@ export function Reel({ es }: { es: boolean }) {
     };
     hold(true);
   }
+  function lean(el: HTMLAnchorElement, x = 0, y = 0) {
+    el.style.setProperty("--tilt-x", String(x));
+    el.style.setProperty("--tilt-y", String(y));
+  }
   function pull(e: PointerEvent<HTMLAnchorElement>) {
+    if (!touch.current && e.pointerType === "mouse" && !quietMode()) {
+      const {width, height, left, top} = e.currentTarget.getBoundingClientRect();
+      lean(e.currentTarget, (e.clientX - left) / width - 0.5, (e.clientY - top) / height - 0.5);
+    }
     const g = touch.current;
     if (!g || g.id !== e.pointerId) return;
     const dx = e.clientX - g.x,
@@ -85,6 +129,7 @@ export function Reel({ es }: { es: boolean }) {
         return;
       }
       g.moved = true;
+      if (was !== -1) setFrame({ at, was: -1, reverse: false });
       // A second swipe may start before the first one finishes settling.
       e.currentTarget.querySelectorAll(".spread").forEach((frame) => {
         frame.getAnimations().forEach((animation) => animation.cancel());
@@ -153,7 +198,7 @@ export function Reel({ es }: { es: boolean }) {
       const entry = reduce
         ? 1
         : ease(
-            (height - rect.top) / Math.min(rect.height * 0.72, height * 0.65),
+            (height - rect.top) / Math.min(rect.height * 0.79, height * 0.74),
           );
       node.style.setProperty("--arrival", String(1 - entry));
       // Don't advance a project while only the top edge peeks below the hero.
@@ -178,19 +223,29 @@ export function Reel({ es }: { es: boolean }) {
     }));
   }
   useEffect(() => {
-    if (!active || holding) return;
-    const tick = window.setTimeout(() => advance(1), 5600);
+    if (!active || holding || focused || quietMode()) return;
+    const tick = window.setTimeout(() => {
+      if (!touch.current) advance(1);
+    }, 7400);
     return () => window.clearTimeout(tick);
-  }, [active, at, holding]);
+  }, [active, at, holding, focused]);
   return (
     <div
       ref={ref}
-      className={"reel-scroll" + (active && !holding ? " rolling" : "")}
+      className={"reel-scroll" + (active && !holding && !focused ? " rolling" : "")}
     >
       <div
         className="stage"
         role="region"
         aria-label={es ? "Proyectos seleccionados" : "Selected work"}
+        onFocus={e=>setFocused(e.target.matches(":focus-visible"))}
+        onBlur={()=>setFocused(false)}
+        onPointerOver={e=>{
+          if (e.pointerType === "mouse" && (e.target as Element).closest(".save-project,.visit-study")) hold(true);
+        }}
+        onPointerOut={e=>{
+          if (e.pointerType === "mouse" && (e.target as Element).closest(".save-project,.visit-study")) hold(false);
+        }}
         onKeyDown={(e) => {
           if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
             e.preventDefault();
@@ -205,70 +260,63 @@ export function Reel({ es }: { es: boolean }) {
           aria-label={
             (es ? "Ver proyecto · " : "View project · ") + target.name
           }
+          onPointerLeave={(e) => lean(e.currentTarget)}
           onPointerDown={grab}
           onPointerMove={pull}
           onPointerUp={(e) => drop(e)}
           onPointerCancel={(e) => drop(e, true)}
           onLostPointerCapture={(e) => drop(e, true)}
           onClick={(e) => {
-            if (blockClick.current && e.detail) e.preventDefault();
+            if (blockClick.current && e.detail) { e.preventDefault(); blockClick.current = false; }
           }}
           draggable={false}
         >
-          {programme.map(({ primary, project, details }, i) => (
+          {programme.map(({ project, details, colors, title, line }, i) => (
             <div
               aria-hidden={i !== at}
               key={project.slug}
               data-slug={project.slug}
+              style={{
+                "--night":colors[0], "--glow":colors[1],
+                "--light":colors[2], "--print":colors[3],
+              } as CSSProperties}
               className={
                 "spread spread-" +
                 project.slug +
                 (i === at ? " current" : i === was ? " previous" : "")
               }
             >
-              <div className="negative primary">
-                <div className="film">
-                  <img
-                    {...photoProps(primary, "(max-width: 620px) 95vw, 68vw")}
-                    loading={i === 0 ? "eager" : "lazy"}
-                    alt={
-                      project.images.find((img) => img[0] === primary)?.[
-                        1 + l
-                      ] || project.alt[l]
-                    }
-                    decoding="async"
-                  />
-                </div>
+              <div className="room-light" />
+              <div className="wall-label">
+                <span>{project.categories.map(c => categories[c][l]).join(" · ")}</span>
+                <strong>{title[0]} {title[1] && <em className="emphasis">{title[1]}</em>}</strong>
+                <p>{line[l]}</p>
+                <span className="visit-study">{es ? "Ver proyecto" : "View project"}</span>
               </div>
-              <div className="negative secondary">
-                <div className="film">
-                  {details.map((src, k) => (
-                    <div className="study" key={k}>
+              <div className="prints">
+                {details.map((src, k) => (
+                  <div key={src} className={"print-frame print-" + k + (k === 1 ? " primary" : "")}>
+                    <div className="print-surface">
                       <img
-                        {...photoProps(src, "(max-width: 620px) 90vw, 35vw")}
-                        alt=""
-                        loading={i === 0 && k === 0 ? "eager" : "lazy"}
+                        {...photoProps(src, "(max-width:680px) 90vw, 56vw")}
+                        alt={plates(project).find(img => img[0] === src)?.[1+l] || ""}
+                        loading={i === 0 ? "eager" : "lazy"}
                         decoding="async"
+                        fetchPriority="low"
                       />
                     </div>
-                  ))}
-                </div>
+                  </div>
+                ))}
               </div>
             </div>
           ))}
         </a>
         <SaveProject compact p={target} es={es} />
         <div className="film-controls">
-          <span className="counter">
-            {pad(at + 1)} <span>/ {pad(count)}</span>
-          </span>
+
           <div className="caption">
-            <a key={at} data-project={target.slug} href={prefix + target.slug}>
-              {target.name} <ArrowUpRight strokeWidth={1.5} />
-            </a>
-            <span>
-              {target.categories.map((c) => categories[c][l]).join(" · ")}
-            </span>
+            <span className="wall-count">{pad(at + 1)} / {pad(count)}</span>
+            <span>{es ? "Selección" : "Selected work"}</span>
           </div>
           <div
             className="film-index"
@@ -287,7 +335,7 @@ export function Reel({ es }: { es: boolean }) {
                 }}
               >
                 <img {...thumbnail(primary)} alt="" loading="lazy" />
-                {i === at && <span key={active && !holding ? "run" : "idle"} />}
+                {i === at && <span key={active && !holding && !focused ? "run" : "idle"} />}
               </button>
             ))}
           </div>

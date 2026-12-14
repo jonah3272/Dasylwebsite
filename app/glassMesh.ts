@@ -1,7 +1,7 @@
 // The flower is rigid. Bake its tube, unit normals and self-shadow once in
 // object space. The shader only has to turn the model and deform it on touch.
 const tau = Math.PI * 2;
-function spine(t: number) {
+export function spine(t: number) {
   const r = 2.04 + 0.82 * Math.cos(5 * t);
   const s = Math.sin(5 * t),
     x = Math.cos(t),

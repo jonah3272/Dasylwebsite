@@ -196,7 +196,7 @@ export function bindBloom(
         e.detail ? ((e.clientY - frame.top) / frame.height - 0.5) * 8.04 : 0,
       );
       // Leave enough time for the splash to close at the point of contact.
-      const impulse = [0.68, 0.24, 0.08, 0.32, 0.46][material.current];
+      const impulse = [0.68, 0.24, 0.08, 0.32, 0.46, 0.36][material.current];
       spin.flick((x < -0.06 ? -1 : 1) * impulse, (y || -0.28) * impulse);
       render();
     },

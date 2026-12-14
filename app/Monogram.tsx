@@ -2,9 +2,9 @@ import type { Spin } from "./Spin";
 
 // The same cut through the stems of both Ds and the terminals of the S.
 // All three outlines are drawn in a 252 × 108 type space.
-const D =
+export const D =
   "M0 4H34C65 4 82 22 82 54S65 104 34 104H0L18 80H33C48 80 53 69 53 54S48 28 33 28H27V63L0 99Z";
-const S =
+export const S =
   "M246 33H219C218 27 214 24 205 24C198 24 194 27 194 31C194 36 203 38 216 41C237 46 248 54 248 72C248 95 231 106 205 106C177 106 161 93 161 72H189C190 81 197 84 206 84C214 84 220 81 220 76C220 70 213 69 195 64C175 59 166 51 166 34C166 14 181 2 206 2C232 2 245 14 246 33Z";
 function Glyphs() {
   return (

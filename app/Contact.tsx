@@ -11,6 +11,7 @@ import { offers, Services } from "./Services";
 
 import { serviceNames, services, workPath } from "./directory";
 import { useBrief, ReferenceList } from "./Brief";
+import { briefReferences } from "./BoardArt";
 
 export function Contact({
   es,
@@ -21,10 +22,6 @@ export function Contact({
 }) {
   const { services: selected, change: setSelected, saved, clear } = useBrief();
   const [edit, setEdit] = useState(false);
-  const refs = projects
-    .filter((p) => saved.includes(p.slug))
-    .map((p) => p.name)
-    .join(", ");
   function change(ids: number[]) {
     if (status === "done") setStatus("ready");
     setSelected(ids);
@@ -47,14 +44,7 @@ export function Contact({
     if (status === "busy") return;
     const form = event.currentTarget;
     const fields = Object.fromEntries(new FormData(form));
-    if (refs)
-      fields.references = [
-        (es ? "Referencias del portafolio · " : "Portfolio references · ") +
-          refs,
-        fields.references,
-      ]
-        .filter(Boolean)
-        .join("\n");
+    fields.references = briefReferences(saved, es, location.origin, String(fields.references || ""));
     const content = JSON.stringify(fields);
     setStatus("busy");
     try {
