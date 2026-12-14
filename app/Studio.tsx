@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useScrollScene, limit } from "./Motion";
 import { imagePath, photoProps, projects } from "./projects";
+import { StudioFilms } from "./StudioFilms";
 
 const process = [
   {
@@ -205,6 +206,7 @@ export function Profile({ es }: { es: boolean }) {
           <strong>Icónica · Santé · SAMY LATAM</strong>
         </p>
       </div>
+      <StudioFilms es={es} />
       <h3 className="method-heading">{es ? "Cómo trabajo" : "How I work"}</h3>
       <Process es={es} />
       <div className="conveyor">

@@ -85,7 +85,7 @@ function Work({ es }: Local) {
       !piece &&
       (nav?.type !== "navigate" ||
         (!list && filter === -1) ||
-        !["#about", "#services", "#contact"].includes(hash))
+        !["#about", "#studio-films", "#services", "#contact"].includes(hash))
     ) {
       returned.current = true;
       return;

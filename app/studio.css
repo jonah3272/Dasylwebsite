@@ -444,3 +444,209 @@
     animation: none;
   }
 }
+
+/* One moving study and its companion print. */
+.films {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 27% minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  gap: 2rem 5vw;
+  margin-top: 4vw;
+  scroll-margin-top: 6rem;
+}
+.films h3, .film-pair {
+  border-top: var(--rule);
+  padding-top: 2vw;
+}
+.films h3 {
+  font-size: clamp(1.6rem, 2.55vw, 4rem);
+}
+.film-notes {
+  display: grid;
+  align-self: end;
+  max-width: 26em;
+  font-size: clamp(1rem, 1.29vw, 1.85rem);
+  line-height: 1.4;
+  letter-spacing: -0.024em;
+  text-wrap: pretty;
+}
+.film-notes > div {
+  grid-area: 1/1;
+  align-self: center;
+  transition: opacity 380ms, transform 560ms var(--spring), visibility 380ms;
+}
+.film-notes [aria-hidden="true"] {
+  opacity: 0;
+  transform: translateY(0.45rem);
+  visibility: hidden;
+}
+.film-notes h4 {
+  font-size: clamp(2rem, 3.7vw, 6rem);
+  line-height: 1.04;
+  margin: 0 0 0.4em;
+  text-wrap: balance;
+}
+.film-notes a {
+  display: inline-block;
+  border-bottom: 1px solid;
+  font-size: 0.9em;
+  font-weight: 550;
+  margin-top: 1.4em;
+}
+.film-notes a svg {
+  display: inline-block;
+  vertical-align: -0.12em;
+  transition: transform 360ms var(--spring);
+}
+.film-notes a:hover svg {
+  transform: translate(0.1em, -0.1em);
+}
+.film-pair {
+  grid-area: 1 / 2 / 3;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--gap);
+  align-self: start;
+}
+.film-pair button {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: 100%;
+  align-content: start;
+  text-align: left;
+  touch-action: manipulation;
+}
+.film-image {
+  position: relative;
+  display: block;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  background: #e9e9e1;
+  isolation: isolate;
+}
+.film-pair button + button .film-image {
+  background: #000;
+}
+.film-image video, .film-image img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+.film-image img {
+  transition: opacity 0.35s, transform 0.8s var(--spring);
+}
+.film-image video[data-playing] + img {
+  opacity: 0;
+}
+@media (hover: hover) {
+  .film-pair button[aria-pressed="false"]:hover img {
+    transform: scale(1.045);
+  }
+}
+.film-caption {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px;
+  font-family: var(--display);
+  font-weight: 550;
+  letter-spacing: -0.025em;
+  font-size: clamp(1rem, 1.4vw, 2.25rem);
+  padding: 0.8em 0;
+  border-bottom: 2px solid #15171129;
+  color: #5c605d;
+}
+.film-caption span {
+  font: 450 0.74em Body, sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+}
+.film-pair button:is(:hover, [aria-pressed="true"]) .film-caption {
+  color: var(--ink);
+}
+.film-pair button[aria-pressed="true"] .film-caption::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -2px;
+  height: 2px;
+  background: currentColor;
+  transform-origin: left;
+  transform: scaleX(var(--elapsed, 0));
+  transition: transform 260ms linear;
+}
+@media (max-width: 800px) {
+  .films {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto;
+    margin-top: 2rem;
+    gap: 1.35rem;
+  }
+  .films h3 {
+    padding-top: 1.6rem;
+  }
+  .film-pair {
+    grid-area: 2 / 1;
+    padding: 0;
+    border: none;
+    gap: 3vw;
+  }
+  .film-notes {
+    max-width: 38em;
+  }
+}
+@media (max-width: 600px) {
+  .films {
+    row-gap: 1rem;
+  }
+  .film-pair {
+    position: relative;
+    padding-bottom: calc(125% + 1rem);
+  }
+  .film-pair button {
+    min-height: 44px;
+  }
+  .film-caption {
+    font-size: clamp(0.88rem, 3.9vw, 1.18rem);
+  }
+  .film-image {
+    position: absolute;
+    width: 100%;
+    bottom: 0;
+    left: 0;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 300ms;
+  }
+  .film-pair button[aria-pressed="true"] .film-image {
+    opacity: 1;
+    pointer-events: auto;
+    z-index: 1;
+  }
+  .film-notes {
+    margin-top: 0.5rem;
+  }
+  .film-notes > div {
+    align-self: start;
+  }
+  .film-notes h4 {
+    margin-bottom: 0.3em;
+  }
+  .film-notes a {
+    margin-top: 0.95em;
+  }
+}
+@media (max-width: 400px) {
+  .film-caption span {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .film-notes > div, .film-image img, .film-image {
+    transition: none;
+  }
+}

@@ -54,7 +54,7 @@ export function Header({
     }
     if (!paths || current === "#contact")
       e.currentTarget.hash =
-        /^#(work|services|about|contact|archive|piece-[a-z-]+)$/.test(current)
+        /^#(work|services|about|studio-films|contact|archive|piece-[a-z-]+)$/.test(current)
           ? current
           : "";
   }
