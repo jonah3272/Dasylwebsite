@@ -169,31 +169,30 @@ export function Profile({ es }: { es: boolean }) {
           <p>
             {es ? (
               <>
-                Soy Dasyl Suman, directora de arte y diseñadora industrial al
-                frente de Dasyl Design Studio. Trabajo con marcas que están por
-                lanzar un producto o renovar su identidad. Me encargo del
-                concepto, el packaging y la campaña en redes sociales.
+                Desde la primera llamada hasta la entrega, trabajas directamente
+                conmigo. Te ayudo a definir qué necesitas para el lanzamiento
+                y coordino la producción con tu equipo, tu fotógrafo o tu imprenta.
               </>
             ) : (
               <>
-                I’m Dasyl Suman, the art director and industrial designer behind
-                Dasyl Design Studio in Bolivia. I work with brands launching a
-                product or rethinking their identity. I lead the creative
-                direction, from packaging design to the social campaign.
+                When we work together, you’ll speak directly with me from the
+                first call to the final handoff. I’ll help you decide which
+                pieces you need for launch, then work with your team, photographer
+                or printer to make them happen.
               </>
             )}
           </p>
           <p>
             {es ? (
               <>
-                En <a href={path + "epicurean"}>Epicurean Andes</a> dejé los
+                Mi formación en diseño industrial se refleja en detalles como la etiqueta de <a href={path + "epicurean"}>Epicurean Andes</a>. Dejé los
                 extremos del molinillo a la vista. La sal rosada le da color al
                 envase y la cordillera que dibujé en la etiqueta continúa cuando
                 lo giras.
               </>
             ) : (
               <>
-                For <a href={path + "epicurean"}>Epicurean Andes</a>, I left the
+                My background in industrial design shapes details like the label for <a href={path + "epicurean"}>Epicurean Andes</a>. I left the
                 top and bottom of the grinder clear. The pink salt gives the
                 pack its color. Turn it in your hand and the mountains I drew
                 wrap all the way around.

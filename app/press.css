@@ -1,4 +1,4 @@
-/* Navigation returns when the visitor changes direction. */
+/* Keep the conversation and brief available while browsing. */
 .mast {
   position: sticky;
   top: 0;
@@ -7,9 +7,6 @@
   transition:
     transform 0.38s var(--curve),
     box-shadow 0.3s;
-}
-.mast[data-dock="hide"]:not(:has(.open, :focus-visible)) {
-  transform: translateY(-104%);
 }
 .mast[data-dock="show"] {
   box-shadow: 0 1px 0 #1718121a;

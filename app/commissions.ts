@@ -219,4 +219,57 @@ export const commissions: ServiceStory[] = [
       ],
     ],
   },
+  {
+    heading: [["Art", "Dirección"], ["direction", "de arte"]],
+    intro: [
+      "Launching a product or pitching a campaign? I’ll shape the idea, direct the imagery and work with your team to deliver the finished campaign.",
+      "¿Vas a lanzar un producto o presentar una campaña? Desarrollo el concepto, dirijo las imágenes y trabajo con tu equipo hasta entregar las piezas finales.",
+    ],
+    invitation: ["Plan my campaign", "Planear mi campaña"],
+    time: ["Usually 2–5 weeks", "Entre 2 y 5 semanas"],
+    prints: [
+      ["colossus", "colossus-line", "colossus-drink"],
+      ["apego", "apego", "apego"],
+      ["vitalia", "vitalia", "vitalia"],
+    ],
+    scope: [
+      [
+        ["The idea", "La idea"],
+        [
+          "We start with the person you want to reach and the one thing you want them to remember. I turn that into a concept, a moodboard and a first campaign image you can share with stakeholders.",
+          "Partimos del público y de la idea que quieres que recuerde. Preparo un concepto, un tablero de referencias y una primera imagen de campaña para presentar a tu equipo.",
+        ],
+      ],
+      [
+        ["Direction on set and in motion", "Dirección de fotografía y movimiento"],
+        [
+          "For Colossus, the color of each can guided wardrobe, props and styling. For your shoot, I can plan the shots, sketch storyboards and direct photography or develop AI imagery with your approval.",
+          "En Colossus, el color de cada lata guio el vestuario y la utilería. Para tu campaña puedo definir las tomas, crear storyboards, dirigir la fotografía o producir imágenes con IA si lo acordamos.",
+        ],
+      ],
+      [
+        ["Launch materials", "Materiales de lanzamiento"],
+        [
+          "We agree on the placements before production. I adapt the artwork for ads, social posts, point of sale or print, and hand over files and direction your team can use for the next round.",
+          "Antes de producir, definimos dónde se verá la campaña. Adapto las piezas para anuncios, redes, puntos de venta o impresión y entrego los archivos y lineamientos para la siguiente etapa.",
+        ],
+      ],
+    ],
+    questions: [
+      [
+        ["Can we start with a rough idea?", "¿Podemos empezar con una idea suelta?"],
+        [
+          "Yes. Tell me what’s changing in your business, who you’re trying to reach and any deadlines. I’ll suggest what to make first, what can wait and how to budget for it.",
+          "Sí. Cuéntame qué está cambiando en tu negocio, a quién quieres llegar y para cuándo. Te propongo qué producir primero, qué puede esperar y cómo organizar el presupuesto.",
+        ],
+      ],
+      [
+        ["Can you join an agency team?", "¿Puedes colaborar con una agencia?"],
+        [
+          "Yes. I can develop a visual treatment for a pitch, work alongside a photographer or take an approved idea through production with your in-house team.",
+          "Sí. Puedo preparar una propuesta visual para un pitch, colaborar con un fotógrafo o llevar una idea aprobada a producción con tu equipo interno.",
+        ],
+      ],
+    ],
+  },
 ];

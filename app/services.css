@@ -1035,16 +1035,16 @@ footer:target .order-note strong {
     max-width: 43ch;
   }
   .invitation .order-sheet {
-    grid-row: 3;
+    grid-row: 4;
     margin: 0;
   }
   .contact-panel form,
   .contact-panel .success {
-    grid-row: 4;
+    grid-row: 5;
   }
   .contact-panel .direct {
-    grid-row: 5;
-    margin-top: 0.5rem;
+    grid-row: 3;
+    margin-top: -.85rem;
   }
   .order-note > span {
     display: none;

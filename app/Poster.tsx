@@ -1,5 +1,6 @@
 "use client";
 import { useRef, useState, useEffect } from "react";
+import { ArrowDownRight, ArrowRight } from "lucide-react";
 import { services } from "./directory";
 import { categories, thumbnail } from "./projects";
 import { Mark } from "./Monogram";
@@ -82,10 +83,14 @@ export function Poster({ es }: { es: boolean }) {
           </span>
         </h1>
         <p>
-          {es ? "Identidad de marca, packaging" : "Brand identity, packaging"}
-          <br />
-          {es ? "y diseño para redes sociales" : "& social media design"}
+          {es
+            ? "Soy Dasyl Suman, directora de arte y diseñadora. Creo identidades de marca, packaging y campañas para redes sociales."
+            : "I’m Dasyl Suman, an art director and designer. I create brand identities, packaging and social media campaigns."}
         </p>
+        <div className="hero-intent">
+          <a className="pill" href="#services">{es?"Ver servicios":"Explore services"} <ArrowDownRight size={18}/></a>
+          <a href="#contact">{es?"Cuéntame tu idea":"Tell me your idea"} <ArrowRight size={17}/></a>
+        </div>
       </div>
       <div className="chrome">
         <Sculpture es={es} active={active} material={material} onInk={setInk} />
@@ -142,7 +147,7 @@ export function Poster({ es }: { es: boolean }) {
               <i>
                 <img
                   {...thumbnail(
-                    ["hera-cards", "epicurean-tote", "tomate-coffee"][i],
+                    ["hera-cards", "epicurean-tote", "tomate-coffee", "colossus-sport"][i],
                   )}
                   alt=""
                   loading="lazy"
@@ -154,8 +159,8 @@ export function Poster({ es }: { es: boolean }) {
         </div>
         <span>
           {es
-            ? "Desde Bolivia para el mundo"
-            : "Based in Bolivia, working worldwide"}
+            ? "Bolivia · Proyectos internacionales"
+            : "Bolivia · Working worldwide"}
         </span>
       </div>
     </div>

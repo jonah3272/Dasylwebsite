@@ -76,6 +76,22 @@ export const services: Entry[] = [
       "Publicaciones e historias de Tomate Nota sobre fondo rosado",
     ],
   },
+  {
+    paths: ["/services/art-direction", "/es/servicios/direccion-de-arte"],
+    title: [
+      "Art Direction & Creative Campaigns | Dasyl Design Studio",
+      "Dirección de arte y campañas creativas | Dasyl Design Studio",
+    ],
+    description: [
+      "Hire Dasyl Suman to lead a brand campaign from the first concept to launch. Explore photo direction, storyboards, product imagery and finished campaign artwork.",
+      "Trabaja con Dasyl Suman en la dirección de arte de tu campaña, desde el concepto hasta el lanzamiento. Fotografía de producto, storyboards y piezas finales.",
+    ],
+    picture: "colossus-line",
+    alt: [
+      "Colossus drinks campaign across the flavor range",
+      "Campaña de bebidas para la línea de sabores Colossus",
+    ],
+  },
 ];
 export function workPath(slug: string, es: boolean) {
   return (es ? "/es" : "") + "/work/" + slug;
@@ -84,4 +100,5 @@ export const serviceNames: Pair[] = [
   ["Brand identity", "Identidad visual"],
   ["Packaging design", "Diseño de envases"],
   ["Social media design", "Diseño para redes"],
+  ["Art direction & campaigns", "Dirección de arte y campañas"],
 ];

@@ -19,12 +19,12 @@ export const origin = "https://dasyl-suman.statler.chatgpt.site";
 export const home: Entry = {
   paths: ["/", "/es"],
   title: [
-    "Dasyl Design Studio | Branding, Packaging & Social Media",
-    "Dasyl Design Studio | Branding, packaging y redes sociales",
+    "Dasyl Design Studio | Art Direction, Branding & Packaging",
+    "Dasyl Design Studio | Dirección de arte, branding y packaging",
   ],
   description: [
-    "Explore branding, packaging and social campaigns by Dasyl Suman. Based in Santa Cruz, Bolivia, Dasyl Design Studio works with brands worldwide.",
-    "Conoce los proyectos de identidad visual, packaging y redes sociales de Dasyl Suman en Santa Cruz, Bolivia. Cotiza tu proyecto con Dasyl Design Studio.",
+    "Work with art director Dasyl Suman on a brand identity, packaging or social campaign. Explore projects and request a call in English or Spanish.",
+    "Trabaja con Dasyl Suman en tu identidad visual, packaging o campaña en redes sociales. Conoce los proyectos y solicita una llamada en español o inglés.",
   ],
   picture: "frutiva",
   alt: [
@@ -373,7 +373,7 @@ export function Structured({
     page,
     { "@id": url + "#main", ...main },
     ...(isHome ? [] : [crumbs]),
-    ...(p ? p.categories : paired ? [0, 1] : isHome ? [0, 1, 2] : []).map(
+    ...(p ? p.categories : paired ? [0, 1] : isHome ? services.map((_,i)=>i) : []).map(
       offering,
     ),
   ];

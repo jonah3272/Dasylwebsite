@@ -2,12 +2,11 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
-import { Check, Plus, ArrowUp } from "lucide-react";
+import { Check, Plus, ArrowUp, ArrowUpRight } from "lucide-react";
 
-const email = "dasylsumanponce01@gmail.com";
-const whatsapp = "https://wa.me/59177014779";
+import {email, whatsapp} from "./inquiry";
 import { categories, thumbnail, projects } from "./projects";
-import { offers, Services } from "./Services";
+import { offers } from "./Services";
 
 import { serviceNames, services, workPath } from "./directory";
 import { useBrief, ReferenceList } from "./Brief";
@@ -77,7 +76,6 @@ export function Contact({
   }
   return (
     <>
-      {builder && <Services es={es} selected={selected} change={change} />}
       <footer tabIndex={-1} id="contact" className="contact-panel">
         <div className="contact-main">
           <div className="invitation">
@@ -87,6 +85,13 @@ export function Contact({
                 ? "Cuéntame qué quieres lograr. Te responderé con una propuesta de alcance, tiempos y presupuesto."
                 : "Tell me what you want to achieve. I’ll get back to you with a proposed scope, timeline and quote."}
             </p>
+            <div className="direct">
+              <a href={"mailto:" + email} title={email}>
+                <span>{email}</span><span className="short-email">Email</span> <ArrowUpRight size={16}/>
+              </a>
+              <a href={whatsapp} target="_blank" rel="noopener noreferrer">WhatsApp <ArrowUpRight size={16}/></a>
+              <a href="#call" aria-haspopup="dialog">{es ? "Solicitar llamada" : "Request a call"} <ArrowUpRight size={16}/></a>
+            </div>
             {status !== "done" && (
               <div className={"order-sheet" + (edit ? " expanded" : "")}>
                 <div className="order-heading">
@@ -134,18 +139,12 @@ export function Contact({
                 >
                   {selected.length === 0 && <Check size={16} />}
                   {es
-                    ? "Quiero explorar otras opciones"
-                    : "I’m still exploring options"}
+                    ? "Quiero ayuda para definir mi proyecto"
+                    : "Help me figure out what I need"}
                 </button>
                 <ReferenceList es={es} />
               </div>
             )}
-            <div className="direct">
-              <a href={"mailto:" + email}>{email}</a>
-              <a href={whatsapp} target="_blank" rel="noopener noreferrer">
-                WhatsApp
-              </a>
-            </div>
           </div>
           {status === "done" ? (
             <div role="status" className="success">
@@ -170,8 +169,8 @@ export function Contact({
                   {selected.length
                     ? selected.map((i) => categories[i][es ? 1 : 0]).join(" + ")
                     : es
-                      ? "Proyecto por definir"
-                      : "Open brief"}
+                      ? "Ayúdame a definir mi proyecto"
+                      : "Help me plan my project"}
                 </strong>
               </div>
               <input

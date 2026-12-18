@@ -10,6 +10,7 @@ import "./press.css";
 import "./duet.css";
 import "./cinema.css";
 import "./atelier.css";
+import "./sales.css";
 import { BriefProvider } from "./Brief";
 
 export const metadata: Metadata = {

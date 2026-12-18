@@ -29,6 +29,7 @@ import { Reel, WorkTile } from "./Showcase";
 import { useBrief, SimilarProject, SaveProject } from "./Brief";
 import { Header } from "./Header";
 import { services, serviceNames, study } from "./directory";
+import { Services } from "./Services";
 import { Contact } from "./Contact";
 import { limit, ease, useScrollScene } from "./Motion";
 
@@ -43,7 +44,7 @@ function Hero({ es }: Local) {
 function Work({ es }: Local) {
   const [list, setList] = useState(false);
   const [filter, setFilter] = useState(-1);
-  const { saved, openBoard } = useBrief();
+  const { saved, openBoard, services: selected, change } = useBrief();
   const [restored, ready] = useState(false);
   const returned = useRef(false);
   useEffect(() => {
@@ -53,7 +54,8 @@ function Work({ es }: Local) {
       try {
         const prefs = JSON.parse(sessionStorage.getItem("ds-archive") || "{}");
         setList(prefs.list === true);
-        if ([-1, 0, 1, 2, 3].includes(prefs.filter)) setFilter(prefs.filter);
+        const id = prefs.version !== 2 && prefs.filter === 3 ? -2 : prefs.filter;
+        if (Number.isInteger(id) && id >= -2 && id < categories.length) setFilter(id);
       } catch {}
       ready(true);
     }
@@ -67,11 +69,11 @@ function Work({ es }: Local) {
       window.removeEventListener("pageshow", onShow);
     };
   }, []);
-  if (restored && filter === 3 && !saved.length) setFilter(-1);
+  if (restored && filter === -2 && !saved.length) setFilter(-1);
   useEffect(() => {
     if (!restored) return;
     try {
-      sessionStorage.setItem("ds-archive", JSON.stringify({ list, filter }));
+      sessionStorage.setItem("ds-archive", JSON.stringify({ list, filter, version: 2 }));
     } catch {}
   }, [filter, list, restored]);
   useEffect(() => {
@@ -108,16 +110,20 @@ function Work({ es }: Local) {
   }, [restored, filter, list]);
   const l = es ? 1 : 0;
   const shown = projects.filter((p) =>
-    filter === 3
+    filter === -2
       ? saved.includes(p.slug)
       : filter < 0 || p.categories.includes(filter),
   );
   return (
+    <>
     <section id="work" className="work">
       <Reel es={es} />
+    </section>
+    <Services es={es} selected={selected} change={change} showWork={setFilter} />
+    <section className="work archive">
       <div className="work-header" id="archive">
         <h2>
-          {es ? "Proyectos" : "Project archive"}
+          {filter >= 0 ? categories[filter][l] : es ? "Proyectos" : "Project archive"}
           <sup>({shown.length})</sup>
         </h2>
         <div className="gallery-controls">
@@ -148,8 +154,8 @@ function Work({ es }: Local) {
           )}
           {saved.length > 0 && (
             <button
-              aria-pressed={filter === 3}
-              onClick={() => setFilter(filter === 3 ? -1 : 3)}
+              aria-pressed={filter === -2}
+              onClick={() => setFilter(filter === -2 ? -1 : -2)}
             >
               {es ? "Guardados" : "Saved"} ({saved.length})
             </button>
@@ -176,6 +182,7 @@ function Work({ es }: Local) {
         ))}
       </div>
     </section>
+    </>
   );
 }
 

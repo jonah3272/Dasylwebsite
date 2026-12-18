@@ -12,6 +12,14 @@ const copy = [
   ["From identity to feed", "De la marca al feed"],
   ["From pack to post", "Del envase a las redes"],
   ["A full brand launch", "Un lanzamiento integral"],
+  ["A campaign concept", "Un concepto de campaña"],
+  ["A new brand in the spotlight", "Una marca en campaña"],
+  ["A product launch", "Un lanzamiento de producto"],
+  ["From first sketch to launch", "Del boceto al lanzamiento"],
+  ["A campaign for your channels", "Una campaña para tus redes"],
+  ["A new look across channels", "Una nueva imagen en redes"],
+  ["From shelf to screen", "Del estante a la pantalla"],
+  ["Creative direction for a launch", "Dirección creativa para tu lanzamiento"],
 ];
 const scope = [
   ["", ""],
@@ -43,6 +51,14 @@ const scope = [
     "One visual direction for your identity, packaging and launch campaign.",
     "Una dirección visual para tu identidad, tus envases y la campaña de lanzamiento.",
   ],
+  ["A visual concept, photo direction and campaign artwork for your chosen channels.", "Concepto visual, dirección fotográfica y piezas para tus canales."],
+  ["A new identity and a campaign that introduces it to your audience.", "Una identidad y una campaña para presentarla a tu público."],
+  ["Packaging and art direction for the images that introduce your product.", "Packaging y dirección de arte para presentar tu producto."],
+  ["A visual identity, a product range and a campaign to launch both.", "Tu identidad, una familia de productos y la campaña de lanzamiento."],
+  ["A campaign concept with a content plan, visuals and copy for social media.", "Un concepto de campaña con plan de contenidos, imágenes y textos para redes."],
+  ["A brand identity, launch campaign and reusable social templates.", "Una identidad, campaña de lanzamiento y plantillas para tus redes."],
+  ["Packaging, campaign imagery and posts that show your product in use.", "Envases, imágenes de campaña y publicaciones que muestran tu producto en uso."],
+  ["I’ll lead the concept, identity, packaging and social rollout through launch.", "Dirijo el concepto, la identidad, el packaging y el contenido en redes hasta el lanzamiento."],
 ];
 const code = (ids: number[]) => ids.reduce((n, id) => n | (1 << id), 0);
 export function MixScope({ es, ids }: { es: boolean; ids: number[] }) {
@@ -64,7 +80,7 @@ export function MixPrint({ ids, es }: { ids: number[]; es: boolean }) {
     const specific = p?.images.find(([name]) =>
       id === 1
         ? /cup|drink|bowl|salt|box/.test(name)
-        : id === 2
+        : id >= 2
           ? /hand|story|sport|social/.test(name)
           : /plum|desk|logo/.test(name),
     );
@@ -75,10 +91,10 @@ export function MixPrint({ ids, es }: { ids: number[]; es: boolean }) {
         specific?.[0] ||
         p?.cover ||
         p?.slug ||
-        ["amazu-plum", "epicurean", "tomate-story"][id],
+        ["amazu-plum", "epicurean", "tomate-story", "colossus-sport"][id],
     };
   });
-  const inks = ["#592239", "#ffd5c1", "#68ceb9"];
+  const inks = ["#592239", "#ffd5c1", "#68ceb9", "#79cdef"];
   return (
     <div
       className="mix-print"

@@ -2,8 +2,8 @@
 import { useRef, useState } from "react";
 import { services, serviceNames } from "./directory";
 import { MixScope, MixPrint } from "./Mix";
-import { Plus, Check, X } from "lucide-react";
-import { imagePath, photoProps, categories } from "./projects";
+import { Plus, Check, X, ArrowUpRight } from "lucide-react";
+import { imagePath, photoProps, categories, projects } from "./projects";
 import { quietMode, limit, useScrollScene } from "./Motion";
 
 export const offers = [
@@ -14,8 +14,8 @@ export const offers = [
     heading: ["A brand people", "Una marca que"],
     emphasis: ["recognize.", "se reconoce."],
     pitch: [
-      "I turn what makes you different into a visual identity you can use everywhere, from a tiny profile photo to the front of your shop.",
-      "Convierto lo que te distingue en una identidad que funciona tanto en tu foto de perfil como en la fachada de tu tienda.",
+      "Starting from scratch or ready for a rebrand? I’ll design the identity and show your team how to use it, from a profile photo to a storefront.",
+      "¿Vas a lanzar una marca o renovar la que tienes? Diseño tu identidad y le muestro a tu equipo cómo usarla, desde una foto de perfil hasta la fachada de una tienda.",
     ],
     takeaways: [
       [
@@ -67,11 +67,29 @@ export const offers = [
     ],
     time: ["Campaign or monthly", "Por campaña o por mes"],
   },
+  {
+    slug: "colossus",
+    sample: "Colossus",
+    photo: "colossus-sport",
+    heading: ["One idea, from", "Una idea, del"],
+    emphasis: ["pitch to launch.", "boceto al estreno."],
+    pitch: [
+      "Bring me a product, a rough idea or an agency brief. I’ll build the campaign concept, direct the imagery and deliver the final artwork across the channels you choose.",
+      "Parto de tu producto, una idea suelta o el brief de tu agencia. Desarrollo el concepto de campaña, dirijo las imágenes y entrego los artes finales para cada canal.",
+    ],
+    takeaways: [
+      ["Campaign concepts and pitch decks", "Conceptos de campaña y presentaciones"],
+      ["Photo direction, AI imagery and storyboards", "Dirección de fotografía, imágenes con IA y storyboards"],
+      ["Digital ads, print and point of sale", "Anuncios digitales, impresos y punto de venta"],
+    ],
+    time: ["2–5 weeks", "2 a 5 semanas"],
+  },
 ];
 export type BriefProps = {
   es: boolean;
   selected: number[];
   change: (selection: number[]) => void;
+  showWork: (index: number) => void;
 };
 function Scene({ index }: { index: number }) {
   if (index === 0)
@@ -109,6 +127,12 @@ function Scene({ index }: { index: number }) {
         </div>
       </div>
     );
+  if (index === 3)
+    return <div className="art-sequence">
+      {["colossus-pool","colossus-sport","colossus-drink"].map((key)=>(
+        <img key={key} {...photoProps(key, "(max-width:820px) 94vw, 50vw")} loading="lazy" alt=""/>
+      ))}
+    </div>;
   return (
     <div className="campaign">
       <div className="social-frame">
@@ -123,12 +147,13 @@ function Scene({ index }: { index: number }) {
     </div>
   );
 }
-export function Services({ es, selected, change }: BriefProps) {
+export function Services({ es, selected, change, showWork }: BriefProps) {
   const [index, setIndex] = useState(0);
   const root = useRef<HTMLElement>(null);
   const target = useRef<HTMLDivElement>(null);
   const mount = useRef<HTMLDivElement>(null);
   const l = es ? 1 : 0;
+  const matching = projects.filter(p=>p.categories.includes(index)).length;
   const offer = offers[index],
     added = selected.includes(index);
   useScrollScene(root, (node, rect, h, reduced) => {
@@ -197,6 +222,7 @@ export function Services({ es, selected, change }: BriefProps) {
       [item.photo, "amazu", "amazu-berry"],
       [item.photo, "epicurean-tote", "epicurean-dark"],
       [item.photo, "tomate-bread", "tomate-coffee"],
+      [item.photo, "colossus-drink", "colossus-pool"],
     ][id];
     for (let i = 2; i >= 0; i--) {
       const paper = document.createElement("div");
@@ -303,8 +329,15 @@ export function Services({ es, selected, change }: BriefProps) {
       data-scene={index}
       ref={root}
     >
-      <div className="atelier-head">
+      <div className="service-intro">
         <h2>{es ? "Servicios" : "Services"}</h2>
+        <div>
+          <h3>{es?"¿No sabes por dónde empezar?":"Not sure where to start?"}</h3>
+          <p>{es?"Cuéntame qué quieres lograr. Te propondré qué diseñar primero, cuánto costará y cómo llevarlo al lanzamiento.":"Tell me what you’re trying to achieve. I’ll recommend what to design first, what it will cost and how we’ll get to launch."}</p>
+        </div>
+        <a className="handoff" href="#call" aria-haspopup="dialog">{es?"Hablar con Dasyl":"Talk to Dasyl"} <ArrowUpRight size={18}/></a>
+      </div>
+      <div className="atelier-head">
         <div
           role="group"
           aria-label={es ? "Explorar servicios" : "Explore services"}
@@ -338,6 +371,9 @@ export function Services({ es, selected, change }: BriefProps) {
               </div>
             </div>
           ))}
+          <a className="service-proof" href="#archive" onClick={()=>showWork(index)}>
+            {es ? "Ver " + matching + " proyectos" : "See " + matching + " projects"} <ArrowUpRight size={16}/>
+          </a>
           <a
             key={offer.slug}
             className="service-credit"
@@ -400,7 +436,7 @@ export function Services({ es, selected, change }: BriefProps) {
           <div className="bag-title" aria-live="polite">
             {es ? "Tu proyecto" : "Your project"}
             {selected.length > 0 && " (" + selected.length + ")"}
-            {selected.length > 0 && selected.length < 3 && (
+            {selected.length > 0 && selected.length < offers.length && (
               <button
                 className="choose-more"
                 onClick={() =>
@@ -439,25 +475,22 @@ export function Services({ es, selected, change }: BriefProps) {
           )}
         </div>
         <div className="continue">
-          {selected.length < 3 && (
-            <button
-              onClick={() => {
-                add([0, 1, 2]);
-              }}
-            >
-              {es ? "Incluir los tres" : "Include all three"}
-            </button>
-          )}
+          {selected.length > 0 && <a href="#call" aria-haspopup="dialog">{es?"Hablar con Dasyl":"Talk to Dasyl"}</a>}
           <a href="#contact" className="handoff">
             {selected.length
               ? es
                 ? "Continuar al brief"
                 : "Continue to brief"
               : es
-                ? "Ayúdame a elegir"
-                : "Help me choose"}
+                ? "Describir mi proyecto"
+                : "Describe my project"}
           </a>
         </div>
+      </div>
+      <div className="other-work">
+        <h3>{es?"¿Tienes algo más en mente?":"Something else in mind?"}</h3>
+        <p>{es?"También diseño presentaciones, catálogos, piezas para eventos y prototipos de producto. Puedo preparar un storyboard, editar un video o sumarme a tu equipo como directora de arte.":"I also design pitch decks, catalogs, event graphics and product mockups. I can storyboard a film, edit a video or join your team as an art director."}</p>
+        <a href="#contact">{es?"Cuéntame tu idea":"Tell me your idea"} <ArrowUpRight size={17}/></a>
       </div>
     </section>
   );

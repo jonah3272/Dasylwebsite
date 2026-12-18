@@ -1,10 +1,6 @@
 export type Language = "en" | "es";
 export type Copy = [string, string];
-export const categories: Copy[] = [
-  ["Branding", "Branding"],
-  ["Packaging", "Packaging"],
-  ["Social media", "Redes sociales"],
-];
+export { categories } from "./inquiry";
 export type Project = {
   slug: string;
   name: string;
@@ -167,7 +163,7 @@ export const projects: Project[] = [
   {
     slug: "apego",
     name: "Apego Coffee",
-    categories: [2],
+    categories: [2, 3],
     industry: ["Coffee", "Café"],
     alt: [
       "Apego’s bottled coffee in a series of social posts",
@@ -271,7 +267,7 @@ export const projects: Project[] = [
   {
     slug: "colossus",
     name: "Colossus",
-    categories: [1, 2],
+    categories: [1, 2, 3],
     cover: "colossus-pool",
     industry: ["Beverages", "Bebidas"],
     alt: [
@@ -303,7 +299,7 @@ export const projects: Project[] = [
   {
     slug: "vitalia",
     name: "Vitalia+Salud",
-    categories: [2],
+    categories: [2, 3],
     industry: ["Healthcare", "Salud"],
     alt: [
       "Vitalia+Salud campaign combining photography and illustration",

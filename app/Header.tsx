@@ -1,9 +1,9 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { Mark } from "./Monogram";
-import { AlignJustify, X } from "lucide-react";
+import { AlignJustify, CalendarDays, X } from "lucide-react";
 import { useProjectFlight } from "./Flight";
-import { projects, thumbnail } from "./projects";
+import { Call } from "./Call";
 import { useBrief } from "./Brief";
 import type { Pair } from "./directory";
 export function Header({
@@ -20,17 +20,13 @@ export function Header({
   useProjectFlight();
   const brief = useBrief();
   const total = brief.saved.length + brief.services.length;
-  const covers = brief.saved.slice(-2).map((slug) => {
-    const p = projects.find((p) => p.slug === slug);
-    return p?.cover || slug;
-  });
   const [open, toggle] = useState(false);
   const root = es ? "/es" : "/";
   const url = slug ? "/work/" + slug : "";
   const inner = !!(paths || slug);
   const links = [
-    ["work", es ? "Proyectos" : "Work"],
     ["services", es ? "Servicios" : "Services"],
+    ["archive", es ? "Proyectos" : "Work"],
     ["about", es ? "Sobre mí" : "About"],
   ];
   useEffect(() => {
@@ -61,26 +57,16 @@ export function Header({
   const ref = useRef<HTMLElement>(null);
   useEffect(() => {
     const header = ref.current!;
-    let previous = scrollY,
-      anchor = previous,
-      sign = 0;
     function scroll() {
-      const y = Math.max(0, scrollY);
-      const d = Math.sign(y - previous);
-      if (d && sign !== d) {
-        anchor = previous;
-        sign = d;
-      }
-      if (y < 4) header.removeAttribute("data-dock");
-      else if (y < 100 || (y < anchor - 24 && sign < 0))
-        header.dataset.dock = "show";
-      else if (y > anchor + 12 && sign > 0) header.dataset.dock = "hide";
-      previous = y;
+      if (scrollY < 4) header.removeAttribute("data-dock");
+      else if (!header.dataset.dock) header.dataset.dock = "show";
     }
+    scroll();
     window.addEventListener("scroll", scroll, { passive: true });
     return () => window.removeEventListener("scroll", scroll);
   }, []);
   return (
+    <>
     <header className="mast" ref={ref}>
       <a
         className="logo"
@@ -109,6 +95,13 @@ export function Header({
             </span>
           </a>
         ))}
+        <a href="#contact" className="brief-shortcut" onClick={()=>{
+          if (!total && serviceId!==undefined) brief.change([serviceId]);
+          toggle(false);
+        }}>
+          {total ? (es?"Tu brief":"Your brief") : (es?"Contacto":"Contact")}
+          {total > 0 && <b key={total}>{total}</b>}
+        </a>
       </nav>
       <div className="tools">
         <div className="locale" aria-label={es ? "Idioma" : "Language"}>
@@ -132,38 +125,9 @@ export function Header({
             ES
           </a>
         </div>
-        <a
-          className={total ? "pill has-brief" : "pill"}
-          href={inner || total ? "#contact" : "#services"}
-          onClick={() => {
-            if (!total && serviceId !== undefined)
-              brief.change([...brief.services, serviceId]);
-            toggle(false);
-          }}
-        >
-          {total > 0 ? (
-            <>
-              {covers.length > 0 && (
-                <span className="saved-covers" aria-hidden="true">
-                  {covers.map((cover) => (
-                    <img key={cover} {...thumbnail(cover)} alt="" />
-                  ))}
-                </span>
-              )}
-              {es ? "Tu brief" : "Your brief"}
-              <b key={total}>{total}</b>
-            </>
-          ) : slug ? (
-            es ? (
-              "Hablemos"
-            ) : (
-              "Let’s talk"
-            )
-          ) : es ? (
-            "Crear proyecto"
-          ) : (
-            "Start a project"
-          )}
+        <a className="pill call-link" href="#call" aria-haspopup="dialog" onClick={()=>toggle(false)}>
+          <CalendarDays size={17} aria-hidden="true" />
+          {es ? "Solicitar llamada" : "Request a call"}
         </a>
         <button
           className="menu-toggle"
@@ -176,5 +140,7 @@ export function Header({
         </button>
       </div>
     </header>
+    <Call es={es} slug={slug} serviceId={serviceId}/>
+    </>
   );
 }

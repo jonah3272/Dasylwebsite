@@ -73,6 +73,10 @@ const headlines = [
     ["Social media", "design"],
     ["Diseño para", "redes"],
   ],
+  [
+    ["Art", "direction"],
+    ["Dirección", "de arte"],
+  ],
 ];
 // The comparison page opens with the two identities in the same proportion.
 const pair = await Promise.all(

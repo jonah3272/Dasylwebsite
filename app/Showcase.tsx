@@ -9,7 +9,7 @@ import {
   plates,
   type Project,
 } from "./projects";
-import { SaveProject } from "./Brief";
+import { SaveProject, useBrief } from "./Brief";
 import { limit, ease, useScrollScene, quietMode } from "./Motion";
 // Each story shows the finished work at three scales. The central image is
 // framed independently so the product stays in view on narrow screens.
@@ -20,8 +20,8 @@ const programme = [
     details: ["frutiva-bag", "frutiva-hand", "frutiva-bowl"],
     colors: ["#260040", "#74049a", "#ff4994", "#fff2e9"],
     line: [
-      "Three berries replace the dot on the i. You’ll find them on everything from the shop sign to the cup.",
-      "Tres bayas en lugar del punto de la i. Las encuentras en el letrero de la tienda y en el vaso que te llevas.",
+      "I drew three berries in place of the dot on the i, then carried that mark from the storefront to the cup.",
+      "Dibujé tres bayas en lugar del punto de la i y llevé ese detalle del letrero de la tienda al vaso.",
     ],
   },
   {
@@ -73,6 +73,7 @@ const count = programme.length;
 const pad = (n: number) => String(n).padStart(2, "0");
 
 export function Reel({ es }: { es: boolean }) {
+  const {start} = useBrief();
   const ref = useRef<HTMLDivElement>(null);
   const [{ at, was, reverse }, setFrame] = useState({
     at: 0,
@@ -316,7 +317,9 @@ export function Reel({ es }: { es: boolean }) {
 
           <div className="caption">
             <span className="wall-count">{pad(at + 1)} / {pad(count)}</span>
-            <span>{es ? "Selección" : "Selected work"}</span>
+            <a className="similar-link" href="#contact" onClick={()=>start(target)}>
+              {es?"Quiero algo similar":"Start a similar project"} <ArrowUpRight size={16}/>
+            </a>
           </div>
           <div
             className="film-index"
